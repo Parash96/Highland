@@ -2,7 +2,7 @@
 // Layered SVG ridges with mist banks between them. The mist is one small fbm texture baked on a
 // canvas, tiled across wide strips that drift sideways with compositor-only CSS transforms.
 // The camera push is a per-layer scale about the vanishing point, mirroring the WebGL projection.
-import { LAYERS, BANKS, VP } from '../shaders/mistRidge.glsl.js';
+import { LAYERS, BANKS, VP, moonAt } from '../shaders/mistRidge.glsl.js';
 import { layerPath } from './ridges.js';
 import { bakeFbm } from './noise.js';
 
@@ -53,9 +53,10 @@ async function bakeCloud(seed) {
     const k = y * W + x;
     const d = dens[k];
     const above = y > 3 ? dens[k - 3 * W] : 0;
-    const lit = Math.max(0, Math.min(1, (d - above) * 2.4));
-    img.data[k * 4] = 26 + lit * 130; img.data[k * 4 + 1] = 29 + lit * 136; img.data[k * 4 + 2] = 35 + lit * 145;
-    img.data[k * 4 + 3] = Math.round(d * 235);
+    const lit = Math.max(0, Math.min(1, (d - above) * 2.8));
+    const core = Math.min(1, Math.max(0, (d - 0.35) / 0.6));
+    img.data[k * 4] = 38 - core * 24 + lit * 150; img.data[k * 4 + 1] = 42 - core * 26 + lit * 156; img.data[k * 4 + 2] = 50 - core * 30 + lit * 165;
+    img.data[k * 4 + 3] = Math.round(d * 245);
   }
   ctx.putImageData(img, 0, 0);
   // soften: the finest octave reads as speckle once the strip is stretched across a phone
@@ -185,11 +186,11 @@ export function createLite(root, { still = false, particles = 400, lazy = false 
     });
     // the moon where the WebGL scene puts it (mistRidge.js resize): screen units from the centre, x stretched on tall screens
     const aspect = w / h;
-    const [mx, my] = aspect >= 1 ? [Math.min(0.3 * aspect, 0.42), 0.29] : [0.26 * aspect * Math.pow(1 / aspect, 0.6), 0.39]; // = moonAt() in mistRidge.js
+    const { x: mx, y: my, r: mr } = moonAt(aspect);
     const px = Math.pow(Math.max(1, 1 / aspect), 0.6);
     root.style.setProperty('--mr-mx', `${(0.5 + mx / (aspect * px)) * 100}%`);
     root.style.setProperty('--mr-my', `${(0.5 - my) * 100}%`);
-    root.style.setProperty('--mr-mr', `${(0.039 * h).toFixed(1)}px`);
+    root.style.setProperty('--mr-mr', `${(mr * h).toFixed(1)}px`);
     const n = Math.min(1500, particles);
     later(() => drawStars(starsA, w, h, { count: Math.round(n * 0.7), seed: 7 }));
     later(() => drawStars(starsB, w, h, { count: Math.round(n * 0.3), seed: 131 }));

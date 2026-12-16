@@ -10,15 +10,9 @@ import { perfTier, reducedMotion, quality, tierReady } from '../lib/env.js';
 import { bakeFbm } from './mistRidge/noise.js';
 import { acquireRenderer, canUseWebGL } from '../three/renderer.js';
 import { createLite } from './mistRidge/lite.js';
-import { mistVert, mistFrag, compFrag, cloudFrag } from './shaders/mistRidge.glsl.js';
+import { mistVert, mistFrag, compFrag, cloudFrag, moonAt } from './shaders/mistRidge.glsl.js';
 
-export const PUSH = 1.42;
-
-/** The moon in screen units from the centre (x stretched on tall screens): upper right, clear of the word. */
-export function moonAt(aspect) {
-  if (aspect >= 1) return [Math.min(0.3 * aspect, 0.42), 0.29];
-  return [0.26 * aspect * Math.pow(1 / aspect, 0.6), 0.39];
-} // camera travel at progress 1 (world units; the nearest ridge sits at 1.55)
+export const PUSH = 1.42; // camera travel at progress 1 (world units; the nearest ridge sits at 1.55)
 
 /** The mist's fbm texture (5 octaves, lattice period 8, tileable), baked in slices. */
 async function fbmTexture(THREE, size = 256) {
@@ -60,7 +54,7 @@ async function createGL(host, root, overlay) {
     vertexShader: mistVert, fragmentShader: compFrag, depthTest: false, depthWrite: false,
     uniforms: {
       ...shared, uMist: { value: rt.texture }, uRes: { value: new THREE.Vector2(1, 1) },
-      uReveal: { value: 1 }, uGrain: { value: 0.045 }, uMoon: moon, uClouds: { value: rtC.texture }, uNoise: { value: noise },
+      uReveal: { value: 1 }, uGrain: { value: 0.045 }, uMoon: moon, uMoonR: { value: 0.078 }, uClouds: { value: rtC.texture }, uNoise: { value: noise },
     },
   });
   const mistScene = new THREE.Scene();
@@ -83,7 +77,9 @@ async function createGL(host, root, overlay) {
     shared.uAspect.value = aspect;
     compMat.uniforms.uRes.value.copy(buf);
     // the moon sits upper right, pulled inward on tall screens
-    compMat.uniforms.uMoon.value.set(...moonAt(aspect));
+    const m = moonAt(aspect);
+    compMat.uniforms.uMoon.value.set(m.x, m.y);
+    compMat.uniforms.uMoonR.value = m.r;
     pr = renderer.getPixelRatio();
   }
   function render() {
