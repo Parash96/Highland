@@ -232,3 +232,6 @@ html.hd-arriving::before { content: ''; position: fixed; inset: 0; z-index: 299;
   .wipe { display: none; }
   .form__status.is-done { animation: none; }
 }
+
+/* F2: the lazy sections reserve their final screen height until they are built, so late init does not shift the page */
+#range:not(.range--js) { min-height: 100svh; }

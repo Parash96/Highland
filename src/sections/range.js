@@ -148,7 +148,7 @@ export function initRange(root = document.getElementById('range')) {
         onUpdate: () => { if (tween) update(tween.progress()); },
         scrollTrigger: {
           trigger: pin, start: 'top top', end: () => `+=${Math.round(dist() * 1.1)}`,
-          pin: true, scrub: 0.5, anticipatePin: 1, invalidateOnRefresh: true,
+          pin: true, scrub: 0.5, anticipatePin: 1, invalidateOnRefresh: true, refreshPriority: -1, // after the hero pin
         },
       });
     }, root);
