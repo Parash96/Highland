@@ -19,7 +19,7 @@ import { bySlug } from '../data/brands.js';
 
 export const SPRITE = { w: 480, h: 800, yaws: { l: -0.55, front: 0, r: 0.55 } };
 // camera frame shared by the live stage and the sprite renderer (so the two line up exactly)
-const FRAME = { cy: 1.58, half: 1.8, dist: 11, elev: 0.075 };
+const FRAME = { cy: 1.5, half: 1.68, dist: 11, elev: 0.075 };
 const OWNER = 'bottles';
 
 const spriteUrl = (slug, view) => `${import.meta.env.BASE_URL}bottles/${slug}-${view}.webp`;
@@ -205,7 +205,8 @@ export function mountBottle(el, slug, opts = {}) {
   const brand = bySlug[slug];
   if (!el || !profile || !brand) { console.warn('mountBottle: unknown brand', slug); return createStub({ setHover() {}, setActive() {} }); }
 
-  const tier = opts.quality || (reducedMotion ? 'reduced' : perfTier);
+  // prefers-reduced-motion always wins: a still front sprite, whatever quality the caller asked for
+  const tier = reducedMotion ? 'reduced' : (opts.quality || perfTier);
   const interactive = !!opts.interactive && tier !== 'reduced';
   const turn = Number(opts.turn) || 1.5;
   const root = document.createElement('div');
@@ -237,6 +238,7 @@ export function mountBottle(el, slug, opts = {}) {
   const pose = { yaw: 0, pitch: 0, roll: 0, lift: 0 };
   const input = { progress: null, hover: false, px: 0, py: 0, drag: 0 };
   let liteRaf = 0;
+  let shownView = 'front';
   let lastLite = 0;
 
   const m = {
@@ -262,15 +264,29 @@ export function mountBottle(el, slug, opts = {}) {
       return pose;
     },
     goLive() { m.live = true; root.dataset.view = 'live'; },
-    goSprite() { m.live = false; root.dataset.view = 'sprite'; kickLite(); },
+    goSprite() {
+      // the canvas has already left: show the sprite at once (a fade here would flash an empty slot)
+      m.live = false;
+      rig.style.transition = 'none';
+      root.dataset.view = 'sprite';
+      void rig.offsetWidth;
+      rig.style.transition = '';
+      kickLite();
+    },
   };
 
   function applyRig() {
     if (tier === 'reduced' || !imgL) return;
-    const a = clamp(pose.yaw / SPRITE.yaws.r, -1, 1);
-    imgL.style.opacity = Math.max(0, -a).toFixed(3);
-    imgR.style.opacity = Math.max(0, a).toFixed(3);
-    rig.style.transform = `translate3d(${(pose.yaw * 6).toFixed(2)}px, ${(-pose.lift * 60).toFixed(2)}px, 0) rotateX(${(-pose.pitch).toFixed(4)}rad) rotateY(${(pose.yaw * 0.12).toFixed(4)}rad)`;
+    // snap to the nearest rendered view (a partial blend of two labels reads as a double image);
+    // the CSS opacity transition makes the change a short dissolve, the rig's rotateY carries the turn
+    const a = pose.yaw / SPRITE.yaws.r;
+    const view = a < -0.5 ? 'l' : a > 0.5 ? 'r' : 'front';
+    if (view !== shownView) {
+      shownView = view;
+      imgL.classList.toggle('is-on', view === 'l');
+      imgR.classList.toggle('is-on', view === 'r');
+    }
+    rig.style.transform = `translate3d(${(pose.yaw * 6).toFixed(2)}px, ${(-pose.lift * 60).toFixed(2)}px, 0) rotateX(${(-pose.pitch).toFixed(4)}rad) rotateY(${((pose.yaw - (shownView === 'l' ? SPRITE.yaws.l : shownView === 'r' ? SPRITE.yaws.r : 0)) * 0.3).toFixed(4)}rad)`;
     root.style.setProperty('--sheen-x', `${(50 + pose.yaw * 70 + input.px * 18).toFixed(1)}%`);
     root.style.setProperty('--glow-x', `${(-pose.yaw * 10).toFixed(1)}px`);
   }
