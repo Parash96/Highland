@@ -78,6 +78,7 @@ export const contact = {
   label: 'Contact',
   heading: 'Raise an enquiry.',
   intro: 'Distribution, export, press or simply a good conversation. Tell us a little and we will find you.',
+  partners: 'For distributors, importers and duty-free partners: tell us your market and the labels you have in mind. We will return with the range, the terms and the logistics.',
   topics: ['Distribution', 'Export', 'Press', 'Other'],
   fields: { name: 'Your name', email: 'Email', company: 'Company (optional)', topic: 'Topic', message: 'Message' },
   submit: 'Send enquiry',

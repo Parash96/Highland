@@ -5,6 +5,8 @@
 - [done] vision grilling R1+R2; R3 asked in chat — awaiting captain
 - [done (retired)] brand-assets: logos + facts — sonnet — assets/brand/ (reference-only), report archived
 - [done] plan + design system — docs/PLAN.md, design-system/MASTER.md — assistant review: change → folded in
-- [running] P0 scaffold — sonnet — main branch of the new repo
-- [in-review] P1 gate-hero (opus) / bottles (opus) / scenes (sonnet) / sections (sonnet) — briefs/p1-*.md — dispatched after P0 lands
+- [done] P0 scaffold — sonnet — main e5b1671 (+ nav stub, Devanagari fix by first mate); protected files vaulted
+- [done] P1 scenes merged (restrained, classy; all <1ms/frame)
+- [running] P1 gate-hero (opus, fm/p1-gate-hero) / bottles (opus, fm/p1-bottles) / scenes (sonnet, fm/p1-scenes) / sections (sonnet, fm/p1-sections) — dispatched 16:30
 - [queued] P2 merge (first mate) · P2 brand template (sonnet) · P3 QA (sonnet + assistant result review)
+- 17:50 watch: rate limit hit 16:5x on all 3 P1 crewmates; resumed after reset; protected files OK; no unlock file
