@@ -46,14 +46,22 @@ export function mountPour(root, { mist, still = false, gl = true } = {}) {
           renderer.toneMapping = THREE.NoToneMapping;
           s.update(p, 0);
         } catch { /* compiled on first draw */ }
-        let warm = true; // one scissored 1 px draw at load creates the transmission buffer and links the programs
+        // scissored 1 px draws at load, across the pour's states, spaced out in idle time: the transmission
+        // buffer and every program variant are linked before the gesture, not on the first pour frame
+        let warmP = null;
+        [0.6, 0.2, 0.86, 0.95, 0.5].forEach((wp, i) => setTimeout(() => {
+          if (p > 0.0005) return;
+          warmP = wp;
+          (window.requestIdleCallback || setTimeout)(() => mist.redraw?.());
+        }, 600 + i * 350));
         return {
-          active: () => warm || p > 0.0005,
+          active: () => warmP != null || p > 0.0005,
           resize(w, h) { view = [w, h]; s.resize(w, h); if (slotRect) s.setSlot(slotRect, w, h); },
           render(r) {
-            const warming = warm && p <= 0.0005;
-            warm = false;
-            s.update(warming ? 0.6 : p, (performance.now() - t0) / 1000);
+            const warming = warmP != null && p <= 0.0005;
+            const wp = warmP;
+            warmP = null;
+            s.update(warming ? wp : p, (performance.now() - t0) / 1000);
             if (warming) { r.setScissorTest(true); r.setScissor(0, 0, 1, 1); }
             const tm = r.toneMapping, tr = r.transmissionResolutionScale, lc = r.localClippingEnabled, ex = r.toneMappingExposure;
             r.toneMapping = THREE.NeutralToneMapping;
