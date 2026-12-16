@@ -145,7 +145,7 @@ const lite = createLite(root, { still, particles: quality.particles || 400, lazy
   let time = 0;
   let last = 0;
   let camTarget = 0, camNow = 0;
-  const overlay = { layer: null };
+  const overlay = { layer: null, factory: null };
   const look = { x: 0, y: 0, tx: 0, ty: 0 };
 
   const io = new IntersectionObserver(([e]) => {
@@ -187,11 +187,39 @@ const lite = createLite(root, { still, particles: quality.particles || 400, lazy
     gl = null;
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
+    try { overlay.layer?.dispose?.(); } catch { /* context already gone */ }
+    overlay.layer = null;
     try { g.dispose(); } catch { /* context already gone */ }
     root.classList.remove('has-gl');
     lite.bake();
     opts.onFallback?.();
     sync();
+    // the GPU usually comes back (tab restore, driver reset): rebuild on a fresh context, a few tries
+    restoreTries = 0;
+    setTimeout(restore, 1500);
+  }
+
+  let restoreTries = 0;
+  async function restore() {
+    if (disposed || gl || restoreTries++ > 3) return;
+    let g = null;
+    try { g = await createGL(el, root, overlay); } catch { g = null; }
+    if (disposed) { g?.dispose(); return; }
+    if (!g) { setTimeout(restore, 3000); return; }
+    gl = g;
+    wire();
+    if (overlay.factory) {
+      try { overlay.layer = await overlay.factory(gl.THREE, gl.renderer); gl.resize(); } catch { overlay.layer = null; }
+    }
+    opts.onRestore?.(!!overlay.layer);
+    gl.render();
+    sync();
+  }
+  function wire() {
+    gl.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fallBack(); });
+    gl.canvas.addEventListener('webglcontextrestored', () => { if (!gl) restore(); });
+    gl.shared.uCam.value = camNow;
+    root.classList.add('has-gl');
   }
 
   const ready = (async () => {
@@ -206,10 +234,8 @@ const lite = createLite(root, { still, particles: quality.particles || 400, lazy
     }
     if (!gl) { lite.bake(); return; }
     if (disposed) { gl.dispose(); gl = null; return; }
-    gl.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fallBack(); });
-    gl.shared.uCam.value = camNow;
+    wire();
     gl.render();
-    root.classList.add('has-gl');
     addEventListener('pointermove', onPointer, { passive: true });
     sync();
   })();
@@ -233,6 +259,7 @@ const lite = createLite(root, { still, particles: quality.particles || 400, lazy
     async attach(factory) {
       await ready;
       if (!gl) return null;
+      overlay.factory = factory;
       const layer = await factory(gl.THREE, gl.renderer);
       if (!gl || disposed) { layer?.dispose?.(); return null; }
       overlay.layer = layer;

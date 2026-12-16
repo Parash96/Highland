@@ -69,6 +69,13 @@ export function mountPour(root, { mist, still = false, gl = true } = {}) {
     get mode() { return mode; },
     /** the WebGL path was lost (context loss): carry on in the DOM */
     fallBack() { pour = null; mode = 'lite'; ensureLite(); },
+    /** WebGL came back: the scene was rebuilt by the mist (attach factory); drop the DOM pour */
+    restored(ok) {
+      if (!ok) return;
+      mode = 'gl';
+      lite?.dispose(); lite = null;
+      mist.redraw?.();
+    },
     setSlot(rect) {
       slotRect = rect;
       pour?.setSlot(rect, view[0], view[1]);

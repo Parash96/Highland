@@ -67,7 +67,7 @@ export function initHero(root = document.getElementById('hero')) {
   if (still) root.classList.add('hero--still');
 
   const rendering = import.meta.env.DEV && new URLSearchParams(location.search).has('pourrender');
-  const scene = host ? mountMistRidge(host, { onFallback: () => pour?.fallBack(), noGL: rendering }) : createStub({ reveal() {} });
+  const scene = host ? mountMistRidge(host, { onFallback: () => pour?.fallBack(), onRestore: (ok) => pour?.restored(ok), noGL: rendering }) : createStub({ reveal() {} });
   const pour = mountPour(root, { mist: scene, still, gl: !still && canUseWebGL() });
   const rest = [kicker, deva, line, cue].filter(Boolean);
 
