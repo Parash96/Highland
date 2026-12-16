@@ -9,7 +9,8 @@ export function ridge(x, f, s) {
     h += a * r * r;
     fr *= 2.13; a *= 0.47;
   }
-  return h;
+  const env = 0.5 + 0.5 * Math.sin(x * f * 0.29 + s * 2.3);
+  return h * (0.42 + 0.58 * env);
 }
 
 /**
@@ -19,7 +20,7 @@ export function ridge(x, f, s) {
 export function layerPath(i, w, h, { cam = 0, step = 3 } = {}) {
   const L = LAYERS[i];
   const k = Math.max(L.z - cam, 0.0001) / L.z;
-  const aspect = w / h;
+  const aspect = (w / h) * Math.pow(Math.max(1, h / w), 0.6);
   let d = `M0 ${h}`;
   for (let x = 0; x <= w + step; x += step) {
     const px = Math.min(x, w);

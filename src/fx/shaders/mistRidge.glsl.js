@@ -10,7 +10,7 @@
 // Ridge layers: depth z, baseline b, amplitude a, frequency f, phase s (screen units at rest, y up,
 // screen height = 1). Mist banks: depth z, top height h, softness t, drift speed v, opacity o.
 export const LAYERS = [
-  { z: 7.0, b: -0.03, a: 0.25, f: 2.1, s: 1.7 },
+  { z: 7.0, b: 0.0, a: 0.3, f: 1.9, s: 1.7 },
   { z: 4.6, b: -0.1, a: 0.15, f: 2.9, s: 4.2 },
   { z: 3.2, b: -0.18, a: 0.11, f: 3.6, s: 7.9 },
   { z: 2.25, b: -0.27, a: 0.085, f: 4.4, s: 2.6 },
@@ -43,6 +43,9 @@ ${layerConsts}
 ${bankConsts}
 const float VP = ${vec(VP)};
 
+// tall screens see a wider stretch of the range (mirrored in ridges.js)
+float portraitX(float aspect) { return pow(max(1.0, 1.0 / aspect), 0.6); }
+
 // screen point -> the layer's rest-frame point for a layer at depth z (pinhole push toward VP)
 vec2 project(vec2 p, float z) {
   float k = max(z - uCam, 0.0001) / z;
@@ -74,7 +77,7 @@ float bank(vec2 p, vec4 m, float seed) {
 }
 
 void main() {
-  vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
+  vec2 p = (vUv - 0.5) * vec2(uAspect * portraitX(uAspect), 1.0);
   gl_FragColor = vec4(bank(p, M0, 3.1), bank(p, M1, 11.7), bank(p, M2, 23.3), bank(p, M3, 41.9));
 }
 `;
@@ -98,7 +101,9 @@ float ridge(float x, float f, float s) {
     h += a * r * r;
     fr *= 2.13; a *= 0.47;
   }
-  return h;
+  // a slow envelope so the range rises and falls instead of repeating
+  float env = 0.5 + 0.5 * sin(x * f * 0.29 + s * 2.3);
+  return h * (0.42 + 0.58 * env);
 }
 
 vec3 sky(vec2 p) {
@@ -120,7 +125,7 @@ vec3 sky(vec2 p) {
   // the moon: a faint disc and a wide glow
   float dm = length(p - uMoon);
   c += vec3(0.62, 0.66, 0.72) * (exp(-dm * 5.5) * 0.11 + exp(-dm * 20.0) * 0.12);
-  c = mix(c, vec3(0.86, 0.84, 0.79), smoothstep(0.024, 0.021, dm) * 0.8);
+  c = mix(c, vec3(0.8, 0.79, 0.75), smoothstep(0.017, 0.0145, dm) * 0.55);
   return c;
 }
 
@@ -142,13 +147,13 @@ vec3 layerColor(int i, vec2 q, float r, float b, float a, float f, float s, floa
     vec3 snow = i == 0 ? vec3(0.62, 0.66, 0.7) : vec3(0.36, 0.4, 0.44);
     c = mix(c, snow, high * mix(0.25, 0.85, lit) * smoothstep(0.0, 0.05, r - q.y + 0.01));
     // a thin silver rim along the crest
-    c += vec3(0.3, 0.33, 0.36) * exp(-(r - q.y) * edge) * (i == 0 ? 0.55 : 0.3);
+    c += vec3(0.3, 0.33, 0.36) * exp(-max(r - q.y, 0.0) * edge) * (i == 0 ? 0.55 : 0.3);
   }
   return c;
 }
 
 void main() {
-  vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
+  vec2 p = (vUv - 0.5) * vec2(uAspect * portraitX(uAspect), 1.0);
   vec3 col = sky(p);
   vec4 mist = texture2D(uMist, vUv);
   float px = 1.0 / uRes.y;

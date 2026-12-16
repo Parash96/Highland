@@ -1,1 +1,101 @@
-/* styles/gate.css: owned by its module crewmate (see ARCHITECTURE.md). Already imported by main.js and brand.js. */
+/* styles/gate.css: the loader + age gate (P1-gate-hero). */
+
+/* Pre-paint cover: with scripting on, the home page stays ink until gate/index.js decides the mode
+   (it sets html[data-gate]). A 3 s failsafe lifts the cover if the script never runs. */
+@media (scripting: enabled) {
+  html:not([data-gate]) body[data-page='home']::after {
+    content: ''; position: fixed; inset: 0; z-index: 199; background: var(--ink);
+    animation: gate-cover-out 0.4s 3s forwards;
+  }
+}
+@keyframes gate-cover-out { to { opacity: 0; visibility: hidden; } }
+
+html.gate-lock { overflow: hidden; }
+html.gate-lock body { overflow: hidden; touch-action: none; }
+
+.gate {
+  --gate-bg: 1;
+  --emblem: clamp(124px, 19vh, 176px);
+  background: rgb(15 15 16 / var(--gate-bg));
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+/* a soft brass glow and a still film grain behind the emblem */
+.gate::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(42vmax 34vmax at 50% 40%, rgb(179 149 98 / 0.075), transparent 70%);
+}
+.gate::after {
+  content: ''; position: absolute; inset: -50%; pointer-events: none; opacity: 0.06; mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.gate.is-open::before, .gate.is-open::after { opacity: 0; transition: opacity 0.6s var(--ease-out); }
+
+.gate__panel {
+  position: relative; z-index: 1; display: grid; justify-items: center; gap: 0;
+  width: min(100%, 640px); outline: none;
+}
+.gate__emblem { position: relative; width: var(--emblem); aspect-ratio: 1; display: grid; place-items: center; will-change: transform; }
+.gate__emblem .emblem { width: 100%; height: 100%; overflow: visible; }
+.gate__progress {
+  position: absolute; left: -10%; top: -10%; width: 120%; height: 120%; max-width: none; overflow: visible;
+  fill: none; stroke-linecap: round; pointer-events: none;
+}
+.gate__track { stroke: var(--line); stroke-width: 0.75; }
+.gate__arc { stroke: var(--gold-hi); stroke-width: 1; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+.gate__signature {
+  display: inline-flex; align-items: center; gap: 14px; margin-top: var(--s-2);
+  color: var(--bone-dim); font-size: 11px; letter-spacing: 0.22em;
+}
+.gate__signature img { width: 30px; height: auto; }
+
+.gate__ask, .gate__no { display: grid; justify-items: center; text-align: center; margin-top: var(--s-2); }
+.gate__ask[hidden], .gate__no[hidden] { display: none; }
+.gate__question {
+  font-family: var(--font-display); font-style: italic; color: var(--bone);
+  font-size: clamp(38px, 5.4vw, 68px); line-height: 1; letter-spacing: -0.01em;
+}
+.gate__deva { margin-top: 14px; font-size: clamp(18px, 2vw, 22px); line-height: 1.5; color: var(--gold); }
+.gate__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: var(--s-2); }
+.gate__actions .btn { min-width: 168px; min-height: 48px; }
+.btn--solid { background: var(--gold); color: var(--ink); }
+.btn--solid:hover { background: var(--gold-hi); border-color: var(--gold-hi); color: var(--ink); }
+.gate__note { margin-top: var(--s-1); max-width: 44ch; color: var(--mute); font-size: 14px; line-height: 1.55; }
+
+.gate__no { gap: var(--s-1); outline: none; }
+.gate__no:focus-visible { outline: var(--focus); outline-offset: 12px; }
+.gate__no-title {
+  font-family: var(--font-display); font-style: italic; color: var(--bone);
+  font-size: clamp(32px, 4.4vw, 56px); line-height: 1.08;
+}
+.gate__no-title em { color: var(--gold-hi); }
+.gate__responsible { color: var(--bone-dim); font-size: 15px; max-width: 40ch; }
+.gate__back { margin-top: 8px; }
+
+/* loading: only the emblem and the signature, centred */
+.gate.is-loading .gate__ask, .gate.is-loading .gate__no { display: none; }
+.gate.is-loading .gate__emblem { width: calc(var(--emblem) * 1.35); }
+
+/* leaving: the ring opening */
+.gate.is-leaving { pointer-events: none; }
+.gate-ring {
+  position: fixed; inset: 0; width: 100%; height: 100%; z-index: 202; pointer-events: none;
+  fill: none; stroke: var(--gold-hi); stroke-width: 1.25;
+}
+.gate-ring__echo { stroke: var(--gold); stroke-width: 0.75; opacity: 0.5; }
+.hero.is-opening { z-index: 201; will-change: clip-path; }
+
+/* return visit: a quick flourish that lets the page through as it opens */
+.gate--flourish { pointer-events: none; }
+.gate--flourish .gate__panel > :not([data-gate-emblem]) { display: none; }
+.gate--flourish [data-gate-emblem] { width: var(--emblem); aspect-ratio: 1; }
+.gate--flourish [data-gate-emblem] svg { width: 100%; height: 100%; overflow: visible; }
+
+@media (max-width: 520px) {
+  .gate { --emblem: clamp(112px, 17vh, 140px); }
+  .gate__actions { width: 100%; }
+  .gate__actions .btn { flex: 1 1 0; min-width: 0; }
+  .gate__signature { font-size: 10px; letter-spacing: 0.18em; }
+}
+@media (max-height: 620px) { .gate { --emblem: 96px; } .gate__signature { margin-top: var(--s-1); } }

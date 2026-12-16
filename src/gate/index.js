@@ -20,7 +20,7 @@ const COPY = {
   no: 'No',
   note: 'You must be of legal drinking age to enter. We remember your answer on this device for 30 days.',
   signature: 'Highland Distillery · Est. 1993',
-  noTitle: 'Come back when you’re 18.',
+  noTitle: 'Come back when you’re\u00a018.',
   noLine: 'Highland will keep.',
   responsible: 'Enjoy responsibly. Never drink and drive. Not for sale to persons under 18.',
   back: 'Go back',
@@ -37,16 +37,18 @@ function remember() { try { store?.setItem(KEY, JSON.stringify({ t: Date.now() }
 
 const flag = import.meta.env.DEV ? new URLSearchParams(location.search).get('gate') : null;
 if (flag === 'reset') { try { store?.removeItem(KEY); } catch { /* ignore */ } }
-const gateEl = document.getElementById('gate');
+let gateEl = document.getElementById('gate');
+/** Home has the #gate markup; brand pages (deep links) do not, so gate.run() builds it there. */
+const onHome = !!gateEl;
 /** 'off' | 'return' | 'ask' */
-export const mode = !gateEl || flag === 'off' ? 'off' : remembered() ? 'return' : 'ask';
+export const mode = flag === 'off' ? 'off' : remembered() ? 'return' : 'ask';
 document.documentElement.dataset.gate = mode; // lifts the pre-paint ink cover (gate.css)
 
 let openResolve;
 /** Resolves when the hero should begin: as the ring opens (or at once when there is no gate). */
 export const gateOpen = new Promise((r) => { openResolve = r; });
 const announceOpen = () => { openResolve(); document.dispatchEvent(new CustomEvent('hd:gate-open')); };
-if (mode === 'off') announceOpen();
+if (mode === 'off' || (!onHome && mode === 'return')) announceOpen();
 
 let runResolve;
 const runPromise = new Promise((r) => { runResolve = r; });
@@ -57,12 +59,33 @@ export const gate = {
   /** @returns {Promise<void>} */
   run() {
     if (mode !== 'ask') return Promise.resolve();
+    if (!onHome && !gateEl) {
+      // a deep link to a brand page: build the gate here, short loader, no hero hand-off
+      gateEl = buildMarkup();
+      runAsk(gateEl, { brand: true });
+    }
     runCalled?.();
     return runPromise;
   },
 };
 
 // ------------------------------------------------------------------ shared helpers
+/** The same markup index.html ships with (#gate), for pages that do not have it. */
+function buildMarkup() {
+  const root = document.createElement('div');
+  root.id = 'gate';
+  root.className = 'gate';
+  root.dataset.gate = '';
+  root.hidden = true;
+  root.innerHTML = `<div class="gate__panel" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-note">
+    <div data-gate-emblem aria-hidden="true"></div><p class="label" data-gate-progress>Highland Distillery</p>
+    <h2 id="gate-title">${COPY.question}</h2><p lang="ne" class="deva">${COPY.nepali}</p><p id="gate-note" class="mute">${COPY.note}</p>
+    <div class="gate__actions"><button type="button" class="btn" data-gate-yes>${COPY.yes}</button><button type="button" class="btn" data-gate-no>${COPY.no}</button></div>
+    <p class="mute" data-gate-denied hidden>${COPY.responsible}</p></div>`;
+  document.body.prepend(root);
+  return root;
+}
+
 const BACKGROUND = () => [...document.body.children].filter((el) => el !== gateEl && el.tagName !== 'SCRIPT');
 function setInert(on) { BACKGROUND().forEach((el) => { el.inert = on; }); }
 function lockScroll(on) {
@@ -201,7 +224,7 @@ function trapFocus(root, panel) {
   });
 }
 
-function runAsk(root) {
+function runAsk(root, { brand = false } = {}) {
   root.hidden = false;
   root.classList.add('gate--ask', 'is-loading');
   lockScroll(true);
@@ -220,12 +243,12 @@ function runAsk(root) {
   if (reducedMotion) {
     prog.v = 0.2; setProg();
   } else {
-    draw = drawEmblem(gsap, ui.svg, { duration: 2.6, ease: 'power2.inOut' });
+    draw = drawEmblem(gsap, ui.svg, { duration: brand ? 1.4 : 2.6, ease: 'power2.inOut' });
     gsap.from(ui.signature, { opacity: 0, y: 8, duration: 1.2, ease: 'power3.out', delay: 0.6 });
     // creep toward 90% until the page says it is ready
     gsap.to(prog, { v: 0.9, duration: 4, ease: 'power2.out', onUpdate: setProg });
   }
-  const minTime = new Promise((r) => setTimeout(r, reducedMotion ? 0 : 2300));
+  const minTime = new Promise((r) => setTimeout(r, reducedMotion ? 0 : brand ? 1300 : 2300));
   const pageReady = new Promise((r) => { runCalled = r; });
   const fontsReady = document.fonts?.ready ?? Promise.resolve();
   const loadCap = new Promise((r) => setTimeout(r, 9000)); // never hold the visitor longer than this
@@ -237,7 +260,7 @@ function runAsk(root) {
     showQuestion(root, ui);
   });
 
-  ui.yes.addEventListener('click', () => onYes(root, ui));
+  ui.yes.addEventListener('click', () => onYes(root, ui, { brand }));
   ui.no.addEventListener('click', () => showNo(ui));
   ui.back.addEventListener('click', () => hideNo(ui));
 }
@@ -278,7 +301,7 @@ function hideNo(ui) {
   if (!reducedMotion) gsap.from(ui.ask.children, { opacity: 0, y: 12, duration: 0.8, ease: 'power3.out', stagger: 0.06 });
 }
 
-function onYes(root, ui) {
+function onYes(root, ui, { brand = false } = {}) {
   if (root.classList.contains('is-leaving')) return;
   remember();
   root.classList.add('is-leaving');
@@ -286,6 +309,7 @@ function onYes(root, ui) {
   ui.panel.removeAttribute('aria-modal');
   const finish = () => {
     root.hidden = true;
+    root.style.opacity = '';
     root.classList.remove('gate--ask', 'is-asking', 'is-leaving', 'is-open');
     lockScroll(false);
     document.activeElement?.blur?.();
@@ -298,8 +322,15 @@ function onYes(root, ui) {
     .to(ui.signature, { opacity: 0, duration: 0.4, ease: 'power2.in' }, 0)
     .to(ui.emblemBox.querySelector('.gate__progress'), { opacity: 0, duration: 0.4 }, 0)
     .to(strokes, { strokeDashoffset: 1, opacity: 0, duration: 0.7, ease: 'power2.inOut', stagger: { each: 0.01, from: 'end' } }, 0.05)
-    .to(ui.emblemBox, { scale: 1.06, duration: 0.8, ease: 'power3.inOut' }, 0.1)
-    .call(() => {
+    .to(ui.emblemBox, { scale: 1.06, duration: 0.8, ease: 'power3.inOut' }, 0.1);
+  if (brand) {
+    // brand pages: the ring swells and the gate dissolves onto the page (its own arrive transition follows)
+    tl.to(ui.emblemBox, { scale: 2.4, opacity: 0, duration: 0.9, ease: 'power3.in' }, 0.6)
+      .to(root, { opacity: 0, duration: 0.7, ease: 'power2.inOut' }, 0.95)
+      .call(announceOpen, null, 0.95);
+    return;
+  }
+  tl.call(() => {
       root.classList.add('is-open');
       ui.emblemBox.style.visibility = 'hidden';
       openRing(ui.emblemBox, { duration: 1.6, onOpen: announceOpen });
@@ -310,7 +341,8 @@ function onYes(root, ui) {
 /** Gate module init (same contract as every module). */
 export function initGate(root = gateEl) {
   const noop = () => {};
-  if (root && mode === 'return') runFlourish(root);
+  if (!onHome && mode !== 'off') announceOpen(); // no hero to hand off to
+  else if (root && mode === 'return') runFlourish(root);
   else if (root && mode === 'ask') runAsk(root);
   return { ready: Promise.resolve(), resize: noop, start: noop, stop: noop, setProgress: noop, dispose: noop };
 }
