@@ -4,8 +4,8 @@
 //   frames.json          the frame range and framing
 // No dependencies: drives the installed Chrome over the DevTools protocol with Node's built-in WebSocket.
 //   node scripts/render-pour.mjs [baseUrl] [sprite|frames|all]
-import { spawn } from 'node:child_process';
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,8 +28,17 @@ async function json(path, method = 'GET') {
   }
   throw new Error('Chrome did not open its DevTools port');
 }
-const save = (name, url) => {
-  const buf = Buffer.from(url.split(',')[1], 'base64');
+// Chrome encodes webp alpha losslessly; cwebp (if installed) gives lossy alpha at a fraction of the size
+const CWEBP = process.env.CWEBP || 'cwebp';
+const hasCwebp = spawnSync(CWEBP, ['-version']).status === 0;
+const save = (name, url, q = 82, aq = 70) => {
+  let buf = Buffer.from(url.split(',')[1], 'base64');
+  if (url.startsWith('data:image/png')) {
+    const png = join(profile, 'in.png'); const out = join(profile, 'out.webp');
+    writeFileSync(png, buf);
+    spawnSync(CWEBP, ['-quiet', '-q', String(q), '-alpha_q', String(aq), '-m', '6', '-sharp_yuv', png, '-o', out]);
+    buf = readFileSync(out);
+  }
   writeFileSync(join(outDir, name), buf);
   console.log(`${name}  ${(buf.length / 1024).toFixed(1)} KB`);
   return buf.length;
@@ -46,11 +55,17 @@ try {
   const err = await run('window.__pourError');
   if (err) throw new Error(err);
   mkdirSync(outDir, { recursive: true });
-  if (what === 'all' || what === 'sprite') save('bottle-l.webp', await run('window.__pourSprite()'));
+  if (hasCwebp) await run('window.__pourPng = true');
+  else console.log('cwebp not found: using Chrome webp (lossless alpha, larger files)');
+  if (what === 'all' || what === 'sprite') {
+    save('bottle-l.webp', await run('window.__pourSprite()'));
+    save('bottle-open.webp', await run('window.__pourSprite({ cap: false })'));
+    save('bottle-pour.webp', await run('window.__pourSprite({ cap: false, tilt: 118 * Math.PI / 180, full: 0.62 })'));
+  }
   if (what === 'all' || what === 'frames') {
-    const r = await run('window.__pourFrames({ n: 24, w: 540, hgt: 540 })');
+    const r = await run('window.__pourFrames({ n: 24, w: 432, hgt: 432, q: 0.6 })');
     let total = 0;
-    r.frames.forEach((u, i) => { total += save(`glass-${String(i).padStart(2, '0')}.webp`, u); });
+    r.frames.forEach((u, i) => { total += save(`glass-${String(i).padStart(2, '0')}.webp`, u, 62, 45); });
     writeFileSync(join(outDir, 'frames.json'), JSON.stringify({ n: r.frames.length, p0: r.p0, p1: r.p1, frame: r.frame }, null, 1));
     console.log(`frames total ${(total / 1024).toFixed(1)} KB`);
   }

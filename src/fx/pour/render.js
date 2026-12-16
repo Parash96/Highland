@@ -49,45 +49,59 @@ export async function setupPourRender() {
       if (al > 0.002) { d[i] = Math.min(255, b[i] / al); d[i + 1] = Math.min(255, b[i + 1] / al); d[i + 2] = Math.min(255, b[i + 2] / al); }
     }
     wctx.putImageData(img, 0, 0);
-    return work.toDataURL('image/webp', q);
+    return work.toDataURL(window.__pourPng ? 'image/png' : 'image/webp', q);
   }
   const size = (w, hh) => { h.setSize(w, hh); renderer.setPixelRatio(1); renderer.setSize(w, hh, false); };
 
-  window.__pourSprite = async ({ w = 200, hgt = 800 } = {}) => {
+  /**
+   * The bottle as a sprite, drawn upright in the image. With `tilt`, the bottle is tilted in the world (so its
+   * whisky lies level for that tilt) and the camera rolls with it, so the image is upright and CSS rotates it back.
+   */
+  window.__pourSprite = async ({ w = 200, hgt = 800, cap = true, tilt = 0, full = 0.78 } = {}) => {
     size(w, hgt);
     s.update(0.001, 0); // makes everything visible; then pose the bottle by hand
     stage.visible = false; stream.mesh.visible = false; drops.points.visible = false;
     bottle.group.visible = true;
-    bottle.group.position.set(0, BOTTLE.lip, 0);
-    bottle.group.rotation.set(0, 0, 0);
+    const pos = new THREE.Vector3(0, BOTTLE.lip, 0);
+    bottle.group.position.copy(pos);
+    bottle.group.rotation.set(0, 0, tilt);
     bottle.group.scale.setScalar(1);
     bottle.glassMat.opacity = 1; bottle.glassMat.userData.bodyAlpha.value = 0.14;
-    bottle.group.traverse((o) => { if (o.material && o.material !== bottle.glassMat) { o.material.opacity = 1; o.material.transparent = false; } });
+    bottle.capGroup.visible = cap;
+    bottle.capGroup.position.set(0, 0, 0); bottle.capGroup.rotation.set(0, 0, 0);
+    bottle.group.traverse((o) => { if (o.material && o.material !== bottle.glassMat) o.material.opacity = 1; });
     bottle.group.updateMatrixWorld(true);
-    bottle.setLevel(levelFor(samples, 0.78, 0, bottle.group.position, 1));
-    const halfH = 1.53, cy = 1.5;
+    bottle.setLevel(levelFor(samples, full, tilt, pos, 1));
+    // the bottle's middle, in the world, and its axis
+    const axis = new THREE.Vector3(-Math.sin(tilt), Math.cos(tilt), 0);
+    const mid = pos.clone().addScaledVector(axis, 1.5 - BOTTLE.lip);
+    const halfH = 1.53;
     const cam = new THREE.PerspectiveCamera(4, w / hgt, 1, 200);
     const dist = halfH / Math.tan((4 * Math.PI) / 360);
-    cam.position.set(0, cy + dist * 0.05, dist);
-    cam.lookAt(0, cy, 0);
+    cam.up.copy(axis);
+    cam.position.copy(mid).addScaledVector(axis, dist * 0.05).add(new THREE.Vector3(0, 0, dist));
+    cam.lookAt(mid);
     return matte(cam, 0.9);
   };
 
   /** frames of the glass alone, for the lite tier: progress from P_HIT to the end */
-  window.__pourFrames = async ({ n = 24, w = 540, hgt = 540, still = false } = {}) => {
+  window.__pourFrames = async ({ n = 24, w = 432, hgt = 432, q = 0.6 } = {}) => {
     size(w, hgt);
     const cam = new THREE.PerspectiveCamera(20, w / hgt, 0.5, 60);
-    const halfH = 0.68, cy = 0.5;
+    const halfH = 0.64, cy = 0.47;
     const dist = halfH / Math.tan((20 * Math.PI) / 360);
     cam.position.set(0, cy + dist * 0.16, dist);
     cam.lookAt(0, cy, 0);
+    // no condensation in the frames: its speckle doubles the file size and reads as dirt at phone size
+    const gm = s.parts.glass.glassMat;
+    gm.normalMap = null; gm.roughnessMap = null; gm.roughness = 0.05; gm.needsUpdate = true;
     const frames = [];
     for (let i = 0; i < n; i++) {
       const p = P_HIT - 0.01 + ((0.9 - (P_HIT - 0.01)) * i) / (n - 1);
       s.update(p, 1.3 + i * 0.37);
       bottle.group.visible = false; stream.mesh.visible = false;
       stage.position.set(0, 0, 0);
-      frames.push(matte(cam, 0.8));
+      frames.push(matte(cam, q));
     }
     return { frames, p0: P_HIT - 0.01, p1: 0.9, frame: { cy, halfH, dist }, pOff: P_OFF };
   };

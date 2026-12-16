@@ -299,7 +299,7 @@ export async function buildIce(THREE) {
   const geo = new RoundedBoxGeometry(0.29, 0.27, 0.28, 3, 0.05);
   const level = { value: 0 };
   const body = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#c4d2dc'), roughness: 0.2, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false,
+    color: new THREE.Color('#93a6b3'), roughness: 0.2, metalness: 0, transparent: true, opacity: 0.11, depthWrite: false,
     emissive: new THREE.Color('#10161b'), emissiveMap: maps.crack, envMapIntensity: 0.6,
   });
   body.onBeforeCompile = (sh) => {
@@ -317,7 +317,7 @@ export async function buildIce(THREE) {
   body.customProgramCacheKey = () => 'hd-ice-body';
   const shine = new THREE.MeshPhysicalMaterial({
     color: 0x000000, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02,
-    normalMap: maps.normal, normalScale: new THREE.Vector2(0.6, 0.6), envMapIntensity: 1.3,
+    normalMap: maps.normal, normalScale: new THREE.Vector2(0.6, 0.6), envMapIntensity: 0.95,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, emissiveMap: maps.crack, emissive: new THREE.Color('#3a464f'),
   });
   shine.onBeforeCompile = (sh) => {

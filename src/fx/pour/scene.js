@@ -11,26 +11,9 @@ import {
   interiorSamples, levelFor, innerR, GLASS, MAX_LEVEL, BOTTLE, condensationMaps,
 } from './models.js';
 
-const FOV = 20;
-const BOTTLE_SCALE = 0.58; // at the glass
-const BOTTLE_CENTER = 1.5;
-const P_CAP = [0.2, 0.28, 0.86, 0.92]; // the bottle's visual middle, from its base (it is 3.0 tall with the cap)
+import { FOV, stageLayout, stageCamera, bottlePose, streamPath } from './layout.js';
 
-/** Where things sit, in world units (the glass stands at the origin). */
-export function stageLayout(aspect) {
-  const portrait = aspect < 1;
-  // the visible height at the glass: enough for the glass and the pour, wider on tall screens
-  const visH = portrait ? Math.max(3.9, 2.7 / aspect) : 3.4;
-  return {
-    portrait,
-    visH,
-    // the camera looks a little down into the glass; the glass sits in the lower half of the screen
-    target: [0.4, portrait ? visH * 0.28 : visH * 0.31, 0],
-    elev: 0.16,
-    stand: [portrait ? 0.78 : 0.86, 0, 0.05], // where the bottle stands beside the glass (its base)
-    lip: [0.15, 1.24, 0.04], // the lip at full tilt, over the glass
-  };
-}
+export { stageLayout };
 
 export async function createPourScene(THREE, renderer, { dev = false } = {}) {
   const { createStudioEnvironment, createStudioLights } = await import('../../three/materials/studio.js');
@@ -124,24 +107,6 @@ export async function createPourScene(THREE, renderer, { dev = false } = {}) {
     slot.ok = true;
   }
 
-  // NDC point -> the world point on the plane z = zPlane
-  function ndcToWorld(x, y, zPlane) {
-    tmp.set(x, y, 0.5).unproject(camera);
-    const dir = tmp.sub(camera.position).normalize();
-    const t = (zPlane - camera.position.z) / dir.z;
-    return camera.position.clone().addScaledVector(dir, t);
-  }
-  /** world height that spans `ndcH` at a given world point */
-  function worldPerNdc(at) {
-    const d = at.distanceTo(camera.position);
-    return (2 * d * Math.tan((FOV * Math.PI) / 360)) / 2;
-  }
-
-  function lipAtStand() {
-    const [sx, sy, sz] = layout.stand;
-    return new THREE.Vector3(sx, sy + BOTTLE.lip * BOTTLE_SCALE, sz);
-  }
-
   let visible = false;
   const state = { p: 0, level: GLASS.base, fill: 0, hit: [0, 0] };
 
@@ -155,26 +120,9 @@ export async function createPourScene(THREE, renderer, { dev = false } = {}) {
     visible = p > 0.0005;
 
     // ---- the bottle: from the slot (lift) -> standing beside the glass -> the pour -> back -> fade
-    const standLip = lipAtStand();
-    let lipPos, scale;
-    const rotTravel = b.rot - b.tilt; // lean easing to upright
-    if (slot.ok) {
-      const c = ndcToWorld(slot.x, slot.y + slot.h * 0.62 * b.lift, 0.05);
-      const sSlot = (slot.h * worldPerNdc(c)) / BOTTLE.height;
-      scale = lerp(sSlot, BOTTLE_SCALE, b.travel);
-      const standCenter = new THREE.Vector3(standLip.x, BOTTLE_CENTER * BOTTLE_SCALE, standLip.z);
-      const center = c.clone().lerp(standCenter, b.travel);
-      // lip = centre + R(rot) * (0, lip - middle) * scale
-      const up = (BOTTLE.lip - BOTTLE_CENTER) * scale;
-      lipPos = new THREE.Vector3(center.x - Math.sin(rotTravel) * up, center.y + Math.cos(rotTravel) * up, center.z);
-    } else {
-      scale = BOTTLE_SCALE;
-      lipPos = standLip.clone();
-    }
-    const tiltK = smooth(0, 1, b.tilt / TILT);
-    const pourLip = new THREE.Vector3(...layout.lip);
-    lipPos.lerp(pourLip, tiltK);
-    lipPos.y += b.rise;
+    const pose = bottlePose(p, layout, stageCamera(layout, aspect), slot.ok ? slot : null);
+    const lipPos = new THREE.Vector3(...pose.lip);
+    const scale = pose.scale;
     bottle.group.position.copy(lipPos);
     bottle.group.rotation.set(0, 0, b.rot);
     bottle.group.scale.setScalar(scale);
@@ -183,8 +131,7 @@ export async function createPourScene(THREE, renderer, { dev = false } = {}) {
     bottle.glassMat.userData.bodyAlpha.value = 0.14 * op;
     bottle.glassMat.opacity = op;
     [bottle.liquidMat, bottle.labelMat].forEach((m) => { m.opacity = op; });
-    // the cap comes off before the tilt and goes back on once the bottle is upright again
-    const capOff = smooth(P_CAP[0], P_CAP[1], p) * (1 - smooth(P_CAP[2], P_CAP[3], p));
+    const capOff = pose.capOff;
     bottle.capGroup.position.y = capOff * 0.9;
     bottle.capGroup.rotation.z = capOff * 0.5;
     const capOp = op * (1 - capOff);
@@ -220,17 +167,7 @@ export async function createPourScene(THREE, renderer, { dev = false } = {}) {
     floor.poolMat.opacity = g * (0.06 + fill * 0.32 + w.glow * 0.12);
 
     // ---- the stream: a ballistic arc from the lip to the surface
-    const lip = lipPos;
-    const v0 = 0.8; // exit speed (world units / s); gravity scaled to the stage
-    const G = 9.8 * 1.6;
-    const dir = [-Math.sin(b.rot), Math.cos(b.rot)];
-    const vx = dir[0] * v0, vy = Math.min(dir[1] * v0, 0);
-    const dropH = lip.y - level;
-    const tHit = (vy + Math.sqrt(vy * vy + 2 * G * Math.max(0.05, dropH))) / G; // time to fall to the surface
-    const path = (sv) => {
-      const tt = sv * tHit;
-      return [lip.x + vx * tt, lip.y + vy * tt - 0.5 * G * tt * tt, lip.z - 0.02 * sv];
-    };
+    const path = streamPath(pose.lip, b.rot, level);
     const hitPt = path(1);
     state.hit = [hitPt[0], hitPt[2]];
     surface.uniforms.uHit.value.set(hitPt[0] / rad, hitPt[2] / rad);
