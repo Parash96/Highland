@@ -1,1 +1,159 @@
-/* styles/brand.css: owned by its module crewmate (see ARCHITECTURE.md). Already imported by main.js and brand.js. */
+/* styles/brand.css: the shared brand page (owner: P2-brand). Imported by brand.js.
+   --tint is set on <body> from data/brands.js. It colours glows, lines and fills only; large display text
+   (>= 24px) may use it on Bandipur, Gurkhas & Guns and Virgin (body.tint-display), never body copy. */
+
+/* ---------------------------------------------------------------- backdrop: the myth scene fills the viewport */
+.brand-scene { position: fixed; inset: 0; height: 100svh; z-index: -2; overflow: hidden; }
+.brand__veil {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+  background: radial-gradient(120% 90% at 50% 40%, rgba(15, 15, 16, 0.55), rgba(15, 15, 16, 0.94));
+}
+.brand__veil.is-deep { opacity: 0.78; transition: opacity 0.8s var(--ease-out); }
+
+/* ---------------------------------------------------------------- hero */
+.brand__hero { position: relative; min-height: 100svh; display: grid; align-content: end; padding: 120px 0 clamp(20px, 4svh, 48px); }
+.brand__hero .container { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 var(--s-2); align-items: end; }
+.brand__name-block { grid-area: 1 / 1 / 2 / 9; position: relative; z-index: 1; display: grid; gap: 14px; justify-items: start; align-self: end; padding-bottom: clamp(8px, 3svh, 40px); }
+.brand__bottle { grid-area: 1 / 8 / 2 / 13; position: relative; z-index: 2; height: min(76svh, 780px); min-height: 0; align-self: end; display: block; }
+.brand__hero[data-side='left'] .brand__name-block { grid-area: 1 / 5 / 2 / 13; justify-items: end; text-align: right; }
+.brand__hero[data-side='left'] .brand__bottle { grid-area: 1 / 1 / 2 / 6; }
+.brand__name-block .label { color: var(--gold-hi); }
+.brand__name-mask { display: block; overflow: hidden; padding: 0.06em 0.3em 0.12em 0.12em; margin: -0.06em -0.3em -0.12em -0.12em; }
+.brand__name { font-size: clamp(64px, 12vw, 212px); font-style: italic; line-height: 0.92; letter-spacing: -0.015em; word-break: normal; overflow-wrap: normal; text-shadow: 0 6px 50px rgba(15, 15, 16, 0.55); }
+.brand__name[data-len='mid'] { font-size: clamp(60px, 9.4vw, 170px); }
+.brand__name[data-len='long'] { font-size: clamp(56px, 7.6vw, 136px); }
+.brand__deva { font-size: clamp(26px, 4vw, 60px); line-height: 1.15; text-shadow: 0 0 40px rgba(179, 149, 98, 0.25); }
+.brand__rule { width: clamp(72px, 9vw, 140px); height: 2px; background: var(--tint); border: 0; margin: 4px 0; }
+.brand__myth { color: var(--bone); font-size: clamp(18px, 2vw, 28px); font-weight: 300; max-width: 24ch; line-height: 1.35; }
+
+/* emblem: one placement per brand */
+.brand__emblem { color: var(--gold); pointer-events: none; }
+.brand__emblem svg { display: block; width: 100%; height: auto; overflow: visible; }
+.brand__emblem--under svg, .brand__emblem--above svg { width: clamp(72px, 8vw, 120px); }
+.brand__emblem--under { margin: 6px 0 2px; }
+.brand__emblem--above { margin-bottom: 4px; }
+.brand__emblem--behind, .brand__emblem--corner { position: absolute; z-index: 0; opacity: 0.4; }
+.brand__emblem--behind { width: min(62svh, 620px); top: 50%; transform: translateY(-58%); }
+.brand__hero[data-side='right'] .brand__emblem--behind { right: calc(var(--gutter) * -0.4 + 4vw); }
+.brand__hero[data-side='left'] .brand__emblem--behind { left: calc(var(--gutter) * -0.4 + 4vw); }
+.brand__emblem--corner { width: min(34svh, 320px); left: var(--gutter); top: 14svh; opacity: 0.5; }
+.brand__hero[data-side='left'] .brand__emblem--corner { left: auto; right: var(--gutter); }
+
+/* ---------------------------------------------------------------- the reveal (hero brands) */
+.reveal { list-style: none; margin: 0; padding: 0; }
+.reveal__line { display: grid; gap: 12px; }
+.reveal__no { font-family: var(--font-display); font-style: italic; font-size: clamp(26px, 3vw, 44px); line-height: 1; color: var(--gold-hi); }
+.tint-display .reveal__no { color: var(--tint); }
+.reveal__rule { display: block; width: 64px; height: 1px; background: var(--gold); transform-origin: 0 50%; }
+.reveal__text { font-family: var(--font-display); font-style: italic; font-weight: 400; color: var(--bone); font-size: clamp(22px, 2.3vw, 38px); line-height: 1.2; text-shadow: 0 2px 30px rgba(15, 15, 16, 0.7); }
+.reveal--pinned { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.reveal--pinned .reveal__line { position: absolute; top: var(--y); width: min(25vw, 380px); opacity: 0; }
+.reveal--pinned .reveal__line[data-side='l'] { left: var(--gutter); text-align: right; justify-items: end; }
+.reveal--pinned .reveal__line[data-side='l'] .reveal__rule { transform-origin: 100% 50%; }
+.reveal--pinned .reveal__line[data-side='r'] { right: var(--gutter); text-align: left; justify-items: start; }
+.reveal--pinned[data-rhythm='stair'] .reveal__line { left: calc(var(--gutter) + var(--n) * 3.5vw); right: auto; text-align: left; justify-items: start; width: min(30vw, 440px); }
+.reveal--pinned[data-rhythm='stair'] .reveal__line .reveal__rule { transform-origin: 0 50%; }
+.reveal--stack { display: grid; gap: clamp(40px, 8vw, 96px); }
+.reveal--stack .reveal__line { max-width: 28ch; }
+.reveal--stack .reveal__text { font-size: clamp(26px, 3.4vw, 52px); }
+.reveal--stack .reveal__line[data-side='r'] { justify-self: end; text-align: right; justify-items: end; }
+.reveal--stack .reveal__line[data-side='r'] .reveal__rule { transform-origin: 100% 50%; }
+.brand__revealsec { border-top: 0; padding-block: var(--s-4); }
+.brand__revealsec .container { display: block; }
+
+/* ---------------------------------------------------------------- shared chapter frame */
+.brand__section { padding-block: clamp(72px, 12vw, 160px); border-top: 0; }
+.brand__section .container { display: block; grid-template-columns: minmax(0, 1fr); }
+.brand__section .label { color: var(--gold-hi); }
+
+/* ---------------------------------------------------------------- story */
+.brand__section.brand__story .container { display: grid; gap: clamp(36px, 5vw, 72px); }
+.story__head { display: flex; align-items: center; gap: var(--s-2); }
+.story__rule { flex: 0 0 clamp(60px, 12vw, 180px); height: 1px; background: var(--gold); }
+.story__text { font-family: var(--font-display); font-weight: 400; color: var(--bone); font-size: clamp(26px, 3.3vw, 52px); line-height: 1.22; letter-spacing: -0.005em; max-width: 26em; text-shadow: 0 2px 40px rgba(15, 15, 16, 0.6); }
+.story__text .split__word { display: inline; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s-2) var(--s-3); max-width: 1040px; }
+.brand__story[data-facts='right'] .facts { margin-left: auto; }
+.fact { display: grid; gap: 14px; align-content: start; }
+.fact__line { display: block; height: 1px; background: var(--gold); opacity: 0.6; transform-origin: 0 50%; }
+.fact__text { color: var(--bone-dim); font-size: 16px; line-height: 1.5; }
+.fact__src { justify-self: start; color: var(--mute); font-size: 11px; text-decoration: none; border-bottom: 1px solid rgba(179, 149, 98, 0.4); padding-bottom: 2px; transition: color 0.3s ease, border-color 0.3s ease; }
+.fact__src:hover { color: var(--gold-hi); border-color: var(--gold-hi); }
+
+/* ---------------------------------------------------------------- tasting notes */
+.notes__title { margin-bottom: clamp(32px, 5vw, 64px); display: block; }
+.notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 4vw, 72px); }
+.note { display: grid; gap: 16px; align-content: start; }
+.note__no { font-family: var(--font-display); font-style: italic; font-size: clamp(26px, 3vw, 44px); line-height: 1; color: var(--gold); }
+.note__line { display: block; height: 1px; background: var(--gold); }
+.notes .note__k { color: var(--gold-hi); margin: 0; }
+.notes .note__v { margin: 0; font-family: var(--font-display); font-style: italic; color: var(--bone); font-size: clamp(22px, 2.2vw, 34px); line-height: 1.22; max-width: 16em; text-shadow: 0 2px 30px rgba(15, 15, 16, 0.6); }
+
+/* ---------------------------------------------------------------- the serve (the ritual card, from sections.css) */
+.brand__section .container.serve { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: var(--s-4); align-items: center; }
+.serve__copy { display: grid; gap: 18px; align-content: center; }
+.serve__name { font-family: var(--font-display); font-style: italic; font-size: clamp(40px, 6vw, 96px); line-height: 0.98; color: var(--bone); }
+.serve__hint { margin: 0; }
+.serve .ritual { width: 100%; }
+.serve__emblem { display: block; width: clamp(64px, 7vw, 92px); color: var(--gold); }
+.serve__emblem svg { width: 100%; height: auto; }
+
+/* ---------------------------------------------------------------- next / previous */
+.brand__next-sec { padding-block: 0; }
+#brand-next { padding-block: clamp(72px, 10vw, 140px) clamp(48px, 6vw, 80px); }
+.brand__section .container.pager { display: grid; gap: var(--s-4); }
+.next { position: relative; display: grid; gap: 10px; align-content: end; min-height: clamp(360px, 50vw, 620px); padding: clamp(28px, 4vw, 64px); text-decoration: none; overflow: hidden; isolation: isolate; border: 1px solid rgba(179, 149, 98, 0.35); background: linear-gradient(180deg, rgba(23, 23, 26, 0.72), rgba(15, 15, 16, 0.9)); transition: border-color 0.6s var(--ease-out); }
+.next::before { content: ''; position: absolute; inset: 9px; border: 1px solid rgba(179, 149, 98, 0.16); pointer-events: none; z-index: 2; }
+.next__glow { position: absolute; inset: -20% -10% -30% 30%; z-index: -1; background: radial-gradient(50% 55% at 62% 55%, color-mix(in srgb, var(--tint) 46%, transparent), transparent 72%); opacity: 0.8; transition: opacity 0.8s var(--ease-out), transform 1.2s var(--ease-out); }
+.next__label { color: var(--gold-hi); }
+.next__name { font-family: var(--font-display); font-style: italic; color: var(--bone); font-size: clamp(52px, 7.4vw, 124px); line-height: 0.95; letter-spacing: -0.015em; transition: transform 0.9s var(--ease-out); max-width: 62%; }
+.next__deva { font-size: clamp(22px, 2.6vw, 38px); }
+.next__cat { color: var(--bone-dim); margin-top: 6px; }
+.next__arrow { position: relative; display: block; width: 72px; height: 1px; background: var(--gold); margin-top: 14px; transform-origin: 0 50%; transition: transform 0.8s var(--ease-out); }
+.next__arrow::after { content: ''; position: absolute; right: 0; top: -4px; width: 9px; height: 9px; border-top: 1px solid var(--gold); border-right: 1px solid var(--gold); transform: rotate(45deg); transform-origin: 100% 0; }
+.next__bottle { position: absolute; right: clamp(20px, 9vw, 160px); bottom: 0; top: 6%; width: min(34%, 300px); z-index: -1; display: grid; place-items: end center; pointer-events: none; }
+.next__img { position: relative; height: 100%; width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 0 36px color-mix(in srgb, var(--tint) 55%, transparent)) brightness(0.9); transition: transform 1.2s var(--ease-out), filter 0.8s ease; }
+.next__shadow { position: absolute; inset: 0; background: var(--tint); -webkit-mask: var(--sprite) center bottom / contain no-repeat; mask: var(--sprite) center bottom / contain no-repeat; opacity: 0.16; transform: translate(10px, -4px) scale(1.02); transition: transform 1.2s var(--ease-out), opacity 0.8s ease; }
+@media (hover: hover) {
+  .next:hover { border-color: var(--gold-hi); }
+  .next:hover .next__name { transform: translateX(10px); }
+  .next:hover .next__glow { opacity: 1; transform: scale(1.08); }
+  .next:hover .next__arrow { transform: scaleX(1.5); }
+  .next:hover .next__img { transform: translateY(-14px) rotate(1.5deg); }
+  .next:hover .next__shadow { transform: translate(20px, -10px) scale(1.02); opacity: 0.26; }
+}
+.next:focus-visible { outline-offset: 4px; }
+.pager__sub { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-2); }
+.pager__link { display: grid; gap: 8px; text-decoration: none; }
+.pager__link .label { color: var(--gold-hi); }
+.pager__link .name { font-family: var(--font-display); color: var(--bone); font-size: clamp(26px, 3.4vw, 48px); line-height: 1; transition: color 0.4s ease; }
+.pager__link:hover .name { color: var(--gold-hi); }
+.pager__link--all { text-align: right; }
+
+/* ---------------------------------------------------------------- phones and the lite tier */
+@media (max-width: 820px) {
+  .brand__hero { padding-top: 92px; }
+  .brand__hero .container { grid-template-columns: 1fr; gap: var(--s-1); }
+  .brand__name-block, .brand__hero[data-side='left'] .brand__name-block { grid-area: 2 / 1; justify-items: start; text-align: left; }
+  .brand__bottle, .brand__hero[data-side='left'] .brand__bottle { grid-area: 1 / 1; height: min(46svh, 420px); }
+  .brand__name { font-size: clamp(60px, 19vw, 110px); }
+  .brand__name[data-len='mid'] { font-size: clamp(56px, 16vw, 96px); }
+  .brand__name[data-len='long'] { font-size: clamp(52px, 14vw, 84px); }
+  .brand__emblem--behind { width: min(70vw, 340px); top: 4%; right: 50%; left: auto; transform: translate(50%, 0); }
+  .brand__hero[data-side='left'] .brand__emblem--behind { left: auto; right: 50%; }
+  .brand__emblem--corner, .brand__hero[data-side='left'] .brand__emblem--corner { width: 84px; top: 84px; left: var(--gutter); right: auto; }
+  .brand__myth { max-width: 28ch; }
+  .notes { grid-template-columns: 1fr; gap: var(--s-3); }
+  .note { grid-template-columns: 44px 1fr; column-gap: 16px; row-gap: 10px; }
+  .note__no { grid-row: 1 / 4; font-size: 30px; }
+  .brand__section .container.serve { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
+  .serve .ritual { max-width: 340px; }
+  .next { min-height: 440px; }
+  .next__bottle { width: 42%; right: 4%; top: 4%; }
+  .next__name { font-size: clamp(44px, 13vw, 76px); max-width: 100%; }
+  .pager__link--all { text-align: left; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .next__glow, .next__name, .next__img, .next__shadow, .next__arrow { transition: none !important; }
+}
