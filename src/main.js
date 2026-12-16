@@ -21,6 +21,7 @@ import { initRituals } from './sections/rituals.js';
 import { initSince } from './sections/since.js';
 import { initContact } from './sections/contact.js';
 import { initTransition } from './sections/transition.js';
+import { initNav } from './sections/nav.js';
 
 initSmooth();
 initSlams();
@@ -35,6 +36,7 @@ const modules = [
   initSince(),
   initContact(),
   initTransition(),
+  initNav(),
 ];
 
 let resizeT;

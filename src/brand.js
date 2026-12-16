@@ -13,6 +13,7 @@ import { bySlug } from './data/brands.js';
 import { mountScene } from './fx/index.js';
 import { mountBottle } from './three/bottle.js';
 import { transition, initTransition } from './sections/transition.js';
+import { initNav } from './sections/nav.js';
 
 const slug = document.body.dataset.brand;
 const brand = bySlug[slug];
@@ -21,7 +22,7 @@ initSmooth();
 
 const sceneHost = document.getElementById('brand-scene');
 const bottleHost = document.getElementById('brand-bottle');
-const modules = [initTransition()];
+const modules = [initTransition(), initNav()];
 if (brand) {
   if (sceneHost) modules.push(mountScene(sceneHost, brand.scene));
   if (bottleHost) modules.push(mountBottle(bottleHost, slug, { interactive: true }));
