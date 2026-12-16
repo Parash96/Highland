@@ -19,7 +19,7 @@ import { bySlug } from '../data/brands.js';
 
 export const SPRITE = { w: 480, h: 800, yaws: { l: -0.55, front: 0, r: 0.55 } };
 // camera frame shared by the live stage and the sprite renderer (so the two line up exactly)
-const FRAME = { cy: 1.5, half: 1.68, dist: 11, elev: 0.075 };
+const FRAME = { cy: 1.6, half: 1.8, dist: 11, elev: 0.075 };
 const OWNER = 'bottles';
 
 const spriteUrl = (slug, view) => `${import.meta.env.BASE_URL}bottles/${slug}-${view}.webp`;
