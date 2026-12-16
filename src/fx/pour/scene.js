@@ -65,6 +65,10 @@ export async function createPourScene(THREE, renderer, { dev = false } = {}) {
     };
     m.customProgramCacheKey = () => 'hd-pour-glass';
   }
+  // the glass "body" is drawn premultiplied over the mist: it must be tint x alpha, or it adds a grey film
+  const bodyOf = (m, tint, k) => { const c = new THREE.Color(tint).multiplyScalar(k); m.userData.bodyBase = c; m.userData.body.value.copy(c); };
+  bodyOf(bottle.glassMat, '#E8DCC0', 0.035);
+  bodyOf(glass.glassMat, '#EEF2F4', 0.025);
 
   // the bottle fades with hashed alpha: its liquid must stay in the opaque pass (the glass refracts it)
   [bottle.liquidMat, bottle.labelMat, ...bottle.capMats].forEach((m) => { m.alphaHash = true; m.needsUpdate = true; });
@@ -129,6 +133,7 @@ export async function createPourScene(THREE, renderer, { dev = false } = {}) {
     bottle.group.visible = visible && b.opacity > 0.01;
     const op = b.opacity;
     bottle.glassMat.userData.bodyAlpha.value = 0.14 * op;
+    bottle.glassMat.userData.body.value.copy(bottle.glassMat.userData.bodyBase).multiplyScalar(op);
     bottle.glassMat.opacity = op;
     [bottle.liquidMat, bottle.labelMat].forEach((m) => { m.opacity = op; });
     const capOff = pose.capOff;
@@ -147,6 +152,7 @@ export async function createPourScene(THREE, renderer, { dev = false } = {}) {
     stage.visible = visible && g > 0.001;
     stage.position.set(0, (1 - g) * -0.25, 0);
     glass.glassMat.userData.bodyAlpha.value = 0.09 * g;
+    glass.glassMat.userData.body.value.copy(glass.glassMat.userData.bodyBase).multiplyScalar(g);
     glass.glassMat.opacity = g;
     glass.glassMat.transparent = true;
     floor.shadow.material.opacity = g * 0.9;

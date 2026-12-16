@@ -65,7 +65,7 @@ try {
   if (what === 'all' || what === 'frames') {
     const r = await run('window.__pourFrames({ n: 24, w: 432, hgt: 432, q: 0.6 })');
     let total = 0;
-    r.frames.forEach((u, i) => { total += save(`glass-${String(i).padStart(2, '0')}.webp`, u, 62, 45); });
+    r.frames.forEach((u, i) => { total += save(`glass-${String(i).padStart(2, '0')}.webp`, u, 56, 40); });
     writeFileSync(join(outDir, 'frames.json'), JSON.stringify({ n: r.frames.length, p0: r.p0, p1: r.p1, frame: r.frame }, null, 1));
     console.log(`frames total ${(total / 1024).toFixed(1)} KB`);
   }

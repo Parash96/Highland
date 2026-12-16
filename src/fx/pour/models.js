@@ -89,7 +89,7 @@ export function buildBottle(THREE, { condensation, anisotropy = 8 }) {
   const inner = [new THREE.Vector2(0, 0.14)];
   for (let y = 0.14; y <= BOTTLE.lip - 0.05; y += 0.03) inner.push(new THREE.Vector2(Math.max(0.02, radiusAt(outer, y) * 0.92 - 0.02), y));
   inner.push(new THREE.Vector2(0, BOTTLE.lip - 0.05));
-  const liquidMat = k(createLiquid(THREE, { color: '#A8561A', glow: 0.95 }));
+  const liquidMat = k(createLiquid(THREE, { color: '#9A4C16', glow: 0.8 }));
   liquidMat.side = THREE.DoubleSide;
   liquidMat.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 10)];
   const liquid = new THREE.Mesh(k(new THREE.LatheGeometry(inner, 64)), liquidMat);

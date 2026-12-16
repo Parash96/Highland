@@ -16,7 +16,7 @@ export function stageLayout(aspect) {
   return {
     portrait,
     visH,
-    target: [0.4, portrait ? visH * 0.28 : visH * 0.31, 0], // the glass sits in the lower part of the screen
+    target: [portrait ? 0.32 : 0.22, portrait ? visH * 0.28 : visH * 0.31, 0], // the glass sits in the lower part of the screen
     elev: 0.16, // the camera looks a little down into the glass
     stand: [portrait ? 0.78 : 0.86, 0, 0.05], // where the bottle stands beside the glass (its base)
     lip: [0.15, 1.24, 0.04], // the lip at full tilt, over the glass
