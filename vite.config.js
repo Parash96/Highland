@@ -43,7 +43,7 @@ export default defineConfig({
   optimizeDeps: { entries: Object.values(PAGES) },
   server: {
     warmup: { clientFiles: ['src/main.js', 'src/brand.js'] },
-    watch: { ignored: ['**/.worktrees/**', '**/dist/**', '**/.firstmate/**', '**/.lavish/**', '**/assets/brand/**'] },
+    watch: { ignored: [resolve(__dirname, '.worktrees') + '/**', '**/dist/**', '**/.firstmate/**', '**/.lavish/**', '**/assets/brand/**'] },
   },
   build: {
     rollupOptions: {
@@ -57,6 +57,6 @@ export default defineConfig({
         },
       },
     },
-    chunkSizeWarningLimit: 700, // three.js core is ~600 kB minified; it loads lazily, full tier only
+    chunkSizeWarningLimit: 800, // three.js core + RoomEnvironment/PMREM (~745 kB); loads lazily, full tier only
   },
 });

@@ -15,6 +15,7 @@ import { mountBottle } from './three/bottle.js';
 import { transition, initTransition } from './sections/transition.js';
 import { initNav } from './sections/nav.js';
 import { gate } from './gate/index.js';
+import { initBrandPage } from './sections/brandPage.js';
 
 const slug = document.body.dataset.brand;
 const brand = bySlug[slug];
@@ -25,8 +26,11 @@ const sceneHost = document.getElementById('brand-scene');
 const bottleHost = document.getElementById('brand-bottle');
 const modules = [initTransition(), initNav()];
 if (brand) {
-  if (sceneHost) modules.push(mountScene(sceneHost, brand.scene));
-  if (bottleHost) modules.push(mountBottle(bottleHost, slug, { interactive: true }));
+  const scene = sceneHost ? mountScene(sceneHost, brand.scene) : null;
+  const bottle = bottleHost ? mountBottle(bottleHost, slug, { interactive: true, turn: Math.PI * 2 }) : null;
+  if (scene) modules.push(scene);
+  if (bottle) modules.push(bottle);
+  modules.push(initBrandPage({ scene, bottle, brand }));
 } else if (slug) {
   console.warn('brand.js: unknown brand', slug);
 }
