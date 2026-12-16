@@ -11,9 +11,61 @@
   text-shadow: 0 2px 40px rgb(15 15 16 / 0.35);
   word-break: normal; white-space: nowrap;
 }
-/* slam lines: clip the rise, with room for the italic overhang */
-.hero--mist h1 > span { display: block; overflow: hidden; padding: 0.04em 0.14em 0.1em; margin: -0.04em -0.14em -0.1em; }
+/* slam lines (no-JS / pre-JS paint: the plain word at the same size) */
+.hero--mist h1 > span:not(.visually-hidden):not(.hw) { display: block; overflow: hidden; padding: 0.04em 0.14em 0.1em; margin: -0.04em -0.14em -0.1em; }
 .hero--mist h1 > span > i { display: inline-block; font-style: italic; will-change: transform; }
+
+/* ---------- the word: HIGH [bottle-L] AND, one line, real text ---------- */
+.hero--mist h1 { letter-spacing: 0; }
+.hw { display: inline-flex; align-items: baseline; white-space: nowrap; will-change: transform; }
+.hw__clip { display: inline-block; overflow: hidden; padding: 0.06em 0.16em 0.12em; margin: -0.06em -0.16em -0.12em; }
+.hw__seg, .hw__L { display: inline-block; font-style: italic; will-change: transform; }
+.hw--roman .hw__seg, .hw--roman .hw__L { font-style: normal; }
+.hw__slot { position: relative; display: inline-block; --cap: 0.72em; --base: 0.062em; --hw-mask: url('/pour/bottle-l.webp'); }
+.hw__L { transition: opacity 0.9s var(--ease-out); }
+.hw__L--line {
+  position: absolute; left: 0; top: 0; opacity: 0; color: transparent; pointer-events: none;
+  -webkit-text-stroke: 0.012em var(--gold-hi); transition: none;
+}
+.hw__bottle {
+  position: absolute; left: -0.015em; bottom: var(--base); height: calc(var(--cap) * 1.13); aspect-ratio: 1 / 4;
+  opacity: 0; transition: opacity 1.1s var(--ease-out);
+}
+.hw__lean { position: absolute; inset: 0; transform: rotate(12deg); transform-origin: 50% 100%; }
+.hw--roman .hw__lean { transform: none; }
+.hw__lean img {
+  display: block; width: 100%; height: 100%;
+  /* moonlit rim: a bright brass edge so the stem reads at letter weight against the night */
+  filter: brightness(1.18) saturate(1.05) drop-shadow(0 0 0.6px rgb(255 232 190 / 0.95)) drop-shadow(0 0 0.09em rgb(226 160 82 / 0.5));
+}
+.hw__sheen {
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0.9;
+  background: linear-gradient(170deg, transparent 38%, rgb(255 236 200 / 0.75) 48%, rgb(255 214 150 / 0.2) 54%, transparent 62%) 0 0 / 100% 340% no-repeat;
+  -webkit-mask: var(--hw-mask) center / 100% 100% no-repeat; mask: var(--hw-mask) center / 100% 100% no-repeat;
+  background-position: 0 120%;
+}
+.hw__foot {
+  position: absolute; left: 0.1em; right: 0.02em; bottom: var(--base); height: 0.018em; transform-origin: 0 50%; transform: scaleX(0);
+  background: linear-gradient(90deg, rgb(216 189 134 / 0.35), var(--gold-hi)); transition: transform 1.1s var(--ease-out) 0.25s;
+}
+.hw__foot::after { /* the L's terminal serif, leaning with the italic */
+  content: ''; position: absolute; right: 0; bottom: 0; width: 0.018em; height: 0.16em; background: var(--gold-hi);
+  transform: skewX(-12deg); transform-origin: 0 100%;
+}
+.hw--roman .hw__foot::after { transform: none; }
+/* the bottle-L: the real Bodoni L keeps its foot (the stem retracts under the bottle), so the bottle stands
+   on the glyph's own foot stroke and the letter always reads as L */
+.hw__L:not(.hw__L--line) { clip-path: inset(-0.2em -0.2em -0.2em -0.2em); transition: opacity 0.9s var(--ease-out), clip-path 1.1s var(--ease-out); }
+.is-bottle .hw__L:not(.hw__L--line) { clip-path: inset(var(--foot-top, 78%) -0.2em -0.2em var(--foot-left, 36%)); }
+.is-bottle .hw__bottle { opacity: 1; }
+.hw__foot { display: none; }
+.is-bottle .hw__sheen { animation: hw-sweep 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s 1 both, hw-shimmer 9s ease-in-out 2.4s infinite; }
+@keyframes hw-sweep { from { background-position: 0 120%; } to { background-position: 0 -20%; } }
+@keyframes hw-shimmer { 0%, 55% { background-position: 0 120%; opacity: 0.55; } 85%, 100% { background-position: 0 -20%; opacity: 0.55; } }
+/* the pour: the bottle has left the slot; the typographic L holds it (opacities set per frame) */
+.is-pouring .hw__bottle, .is-pouring .hw__foot { opacity: 0; transition: none; }
+.is-pouring .hw__L { transition: none; }
+.is-pouring .hw__L:not(.hw__L--line) { clip-path: inset(-0.2em -0.2em -0.2em -0.2em); }
 
 .hero--mist .hero__deva {
   margin-top: clamp(10px, 1.6vh, 18px); font-size: clamp(26px, 3.6vw, 52px); line-height: 1.2; color: var(--gold-hi);
@@ -46,10 +98,27 @@
 
 .mr-sky { background: linear-gradient(180deg, #0a0b0d 0%, #0e1013 38%, #1a2229 62%, #1b232b 100%); }
 .mr-moon {
+  --r: var(--mr-mr, 3.9vh);
   background:
-    radial-gradient(circle at 78% 21%, rgb(205 202 192 / 0.5) 0 0.7vmin, transparent 0.85vmin),
-    radial-gradient(circle at 78% 21%, rgb(158 168 184 / 0.16), transparent 26vmax);
+    radial-gradient(circle at var(--mr-mx, 76%) var(--mr-my, 21%), #ecebe4 0 calc(var(--r) * 0.86), #d8d6cc calc(var(--r) * 0.97), transparent var(--r)),
+    radial-gradient(circle at var(--mr-mx, 76%) var(--mr-my, 21%), rgb(170 180 196 / 0.32), transparent calc(var(--r) * 2.4)),
+    radial-gradient(circle at var(--mr-mx, 76%) var(--mr-my, 21%), rgb(150 162 180 / 0.12), transparent 34vmax);
 }
+.mr-moon::after { /* the moon's seas: two soft shadows on the disc */
+  content: ''; position: absolute; left: var(--mr-mx, 76%); top: var(--mr-my, 21%); width: calc(var(--mr-mr, 3.9vh) * 2); height: calc(var(--mr-mr, 3.9vh) * 2);
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle at 36% 40%, rgb(120 120 112 / 0.28), transparent 30%), radial-gradient(circle at 62% 62%, rgb(120 120 112 / 0.22), transparent 26%), radial-gradient(circle at 60% 30%, rgb(120 120 112 / 0.16), transparent 18%);
+}
+.mr-moon--shine { z-index: 11; mix-blend-mode: screen; opacity: 0.92; } /* above the corner vignette, as the WebGL canvas is */
+.mr-moon--shine::after { opacity: 0.7; }
+.mr-cloud { overflow: hidden; }
+.mr-cloud > i {
+  position: absolute; left: 0; width: 200%; background: var(--mr-cloud) repeat-x 0 0 / 50% 100%;
+  animation: mr-drift var(--mr-cdur, 240s) linear infinite;
+}
+.mr-cloud--0 > i { top: 6%; height: 24%; opacity: 0.85; --mr-cdur: 150s; }
+.mr-cloud--1 > i { top: 16%; height: 20%; opacity: 0.8; --mr-cdur: 100s; animation-delay: -60s; }
+.mr-cloud--2 > i { top: 27%; height: 15%; opacity: 0.7; --mr-cdur: 70s; animation-delay: -30s; }
 .mr-stars--twinkle { animation: mr-twinkle 6s ease-in-out infinite alternate; }
 @keyframes mr-twinkle { from { opacity: 0.35; } to { opacity: 1; } }
 .mr-layer { overflow: visible; will-change: transform; }
@@ -83,7 +152,113 @@
 
 @media (max-width: 520px) {
   .hero--mist h1 { font-size: clamp(48px, 15vw, 80px); }
-  .mr-moon { background:
-    radial-gradient(circle at 76% 22%, rgb(205 202 192 / 0.5) 0 1vmin, transparent 1.2vmin),
-    radial-gradient(circle at 76% 22%, rgb(158 168 184 / 0.16), transparent 40vmax); }
 }
+
+/* ---------- the pour (lite DOM tier and the reduced-motion still; the full tier draws into the mist canvas) ---------- */
+.hero--pour::after { display: none; } /* the scene fades to ink itself; this band would dim the glass */
+.hero--pour .mr::after { background: linear-gradient(180deg, transparent 84%, var(--ink) 100%), radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(10 10 11 / 0.5)); }
+.pl { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.pl > * { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.pl__glass { opacity: 0; }
+.pl__stream { width: 100%; height: 100%; opacity: 0; }
+.pl__bottle { opacity: 0; transform-origin: 50% 50%; }
+.pl__b { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pl__b--open, .pl__b--pour { opacity: 0; }
+
+/* reduced motion: the pour's final frame as one still composition (word above, glass and bottle below) */
+.hero--still.hero--mist { align-content: start; padding-top: clamp(96px, 15vh, 150px); }
+.hero--still.hero--mist h1 { font-size: clamp(44px, 9vw, 150px); }
+.hero--still .hero__deva { font-size: clamp(22px, 2.6vw, 38px); }
+.hero--still .hero__line { margin-top: 10px; }
+.hero--still .hero__scroll { display: none; }
+.pl--still { transform: translateY(9vh) scale(0.84); transform-origin: 50% 82%; }
+.hero--still .container > .label:not(.hero__scroll) { display: none; }
+
+/* font-load-stable: each line of hero copy reserves its own height, so swapping Inter Tight / Tiro in never
+   re-flows the centred column (and never moves the word) */
+.hero--mist > .container > .label:not(.hero__scroll) { height: 1.5em; line-height: 1.5; white-space: nowrap; }
+.hero--mist .hero__deva { height: 1.2em; line-height: 1.2; white-space: nowrap; }
+.hero--mist .hero__line { height: 1.4em; line-height: 1.4; white-space: nowrap; max-width: none; }
+.hero--mist h1 { height: 0.86em; }
+
+/* ---------- the hero stage: real peaks under the moon, real clouds, the pour canvas on top ---------- */
+.hs { position: absolute; inset: 0; overflow: hidden; background: var(--ink); opacity: 0; transition: opacity 2.4s var(--ease-out); }
+.hs.is-revealed { opacity: 1; }
+.hs > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* stand-in until the photograph arrives: moonlit night sky over two ridges */
+.hs__sky {
+  background:
+    radial-gradient(90% 60% at 72% 26%, rgb(92 108 130 / 0.22), transparent 70%),
+    linear-gradient(180deg, #07080b 0%, #0d1118 40%, #1a2430 66%, #10151b 100%);
+}
+.hs__sky::before, .hs__sky::after { content: ''; position: absolute; inset: 0; }
+.hs__sky::before { /* far range, moonlit */
+  background: linear-gradient(180deg, #4a5868 0%, #222b35 40%, #141a21 100%);
+  clip-path: polygon(0 74%, 8% 66%, 15% 70%, 24% 58%, 31% 63%, 38% 52%, 46% 60%, 55% 49%, 63% 57%, 71% 50%, 79% 59%, 87% 54%, 94% 62%, 100% 58%, 100% 100%, 0 100%);
+  opacity: 0.85;
+}
+.hs__sky::after { /* near range */
+  background: linear-gradient(180deg, #1b222b, #0f1215 60%);
+  clip-path: polygon(0 84%, 10% 76%, 19% 81%, 30% 72%, 42% 80%, 53% 74%, 64% 82%, 76% 75%, 88% 83%, 100% 78%, 100% 100%, 0 100%);
+}
+.hs__drift { will-change: transform; }
+.hs__photo {
+  object-fit: cover; object-position: 50% 42%; opacity: 0; transition: opacity 2s var(--ease-out);
+  filter: brightness(0.74) saturate(0.82) contrast(1.05); /* graded to a moonlit night, so the bone word and copy lead */
+  transform-origin: 62% 40%; animation: hs-kenburns 70s ease-in-out infinite alternate;
+}
+.hs.has-photo .hs__photo { opacity: 1; }
+.hs.has-photo .hs__sky { opacity: 0; transition: opacity 2s var(--ease-out) 0.4s; }
+@keyframes hs-kenburns { from { transform: scale(1.04) translate3d(0, 0, 0); } to { transform: scale(1.13) translate3d(-1.6%, -1%, 0); } }
+/* the moon: the photograph's sky has none. Upper right, above the peaks and clear of the word */
+.hs__moon {
+  --d: min(15.5vh, 19vw); position: absolute; left: calc(79% - var(--d) / 2); top: calc(21% - var(--d) / 2); width: var(--d); height: var(--d);
+  border-radius: 50%;
+  box-shadow: 0 0 calc(var(--d) * 0.18) rgb(236 238 240 / 0.55), 0 0 calc(var(--d) * 0.7) rgb(196 210 228 / 0.32), 0 0 calc(var(--d) * 2.2) rgb(150 172 204 / 0.2);
+  background:
+    radial-gradient(circle at 34% 38%, rgb(150 152 150 / 0.3), transparent 17%),
+    radial-gradient(circle at 46% 30%, rgb(160 162 158 / 0.2), transparent 12%),
+    radial-gradient(circle at 60% 58%, rgb(150 150 146 / 0.26), transparent 20%),
+    radial-gradient(circle at 40% 66%, rgb(170 170 164 / 0.16), transparent 11%),
+    radial-gradient(circle at 70% 36%, rgb(176 176 170 / 0.22), transparent 9%),
+    radial-gradient(circle at 42% 40%, #fbfaf4 0%, #efede4 55%, #d9d7cd 82%, #bebcb2 100%);
+}
+.hs__moon > i { /* fine surface grain and a soft terminator */
+  position: absolute; inset: 0; border-radius: 50%;
+  background:
+    radial-gradient(circle at 26% 74%, rgb(255 255 255 / 0.5) 0 1.2%, transparent 3%),
+    radial-gradient(circle at 63% 80%, rgb(140 140 136 / 0.25), transparent 7%),
+    radial-gradient(circle at 78% 52%, rgb(140 140 136 / 0.2), transparent 6%),
+    radial-gradient(120% 120% at 34% 30%, transparent 70%, rgb(60 66 78 / 0.16) 100%);
+}
+@media (max-aspect-ratio: 1/1) { .hs__moon { --d: min(11vh, 26vw); left: calc(74% - var(--d) / 2); top: calc(12.5% - var(--d) / 2); } }
+.hs__fog { will-change: transform; mix-blend-mode: screen; } /* the blend lives on the layer: will-change isolates it, so a blend on the video inside would only blend with nothing */
+.hs__clouds {
+  position: absolute; inset: -6% -10%; width: 120%; height: 112%; object-fit: cover; opacity: 0;
+  filter: brightness(1.35) contrast(1.15); transition: opacity 3s var(--ease-out);
+  animation: hs-cloud-drift 90s ease-in-out infinite alternate;
+}
+.hs.has-clouds .hs__clouds { opacity: 0.72; }
+@keyframes hs-cloud-drift { from { transform: translate3d(-4%, 0, 0) scale(1.02); } to { transform: translate3d(4%, -1.5%, 0) scale(1.06); } }
+.hs.is-paused .hs__clouds { animation-play-state: paused; }
+.hs__shade { /* keeps the bone word on top of the photograph */
+  background:
+    linear-gradient(180deg, rgb(8 9 11 / 0.3) 0%, transparent 28%),
+    radial-gradient(60% 26% at 50% 66%, rgb(8 9 11 / 0.32), transparent), /* a little shade behind the line of copy */
+    radial-gradient(120% 90% at 50% 45%, transparent 50%, rgb(8 9 11 / 0.5));
+}
+.hs__floor { background: linear-gradient(180deg, transparent 64%, var(--ink) 100%); } /* hands the section to ink */
+.hs__gl { z-index: 5; }
+.hs.is-paused .hs__photo, .hs.is-still .hs__photo { animation-play-state: paused; }
+.hs.is-still .hs__photo { animation: none; transform: scale(1.06); }
+@media (prefers-reduced-motion: reduce) { .hs { transition: none; } .hs__photo { animation: none; transform: scale(1.06); } }
+
+/* the morph: a light line rides the wipe from the L to the bottle */
+.hw__wipe {
+  position: absolute; left: -0.1em; right: -0.1em; height: 0.06em; opacity: 0; pointer-events: none; transform: translateY(-50%) skewY(-4deg);
+  background: radial-gradient(50% 50% at 50% 50%, rgb(255 236 196 / 0.95), rgb(226 176 100 / 0.35) 45%, transparent 70%);
+  filter: blur(0.6px); mix-blend-mode: screen;
+}
+/* the still: the word sits high, so the moon takes the open sky between the word and the glass */
+.hero--still .hs__moon { left: calc(80% - var(--d) / 2); top: calc(40% - var(--d) / 2); }
+@media (max-aspect-ratio: 1/1) { .hero--still .hs__moon { left: calc(70% - var(--d) / 2); top: calc(42% - var(--d) / 2); } }

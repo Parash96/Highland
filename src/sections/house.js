@@ -1,7 +1,8 @@
-// The House (owned by P1-sections). Pinned: large Bodoni paragraphs whose words light up with scroll.
-// Backdrop: mountScene('embers'). Reduced motion: no pin, no scrub, all words lit, scene on its still frame.
+// The House (owned by P1-sections). Large Bodoni paragraphs whose words light up with scroll. Not pinned:
+// the hero's pour pin replaced this one (p4-hero-pour), so the home page keeps two pins (hero, Range).
+// Backdrop: mountScene('video:house') (p6-footage's real footage; until that lands, mountScene warns and stubs). Reduced motion: no pin, no scrub, all words lit, scene on its still frame.
 import { gsap, ScrollTrigger } from '../lib/smooth.js';
-import { splitWords } from '../lib/text.js';
+import { splitWords, WORD_FLOOR } from '../lib/text.js';
 import { reducedMotion } from '../lib/env.js';
 import { createStub } from '../lib/contract.js';
 import { house as copy } from '../data/copy.js';
@@ -37,23 +38,24 @@ export function initHouse(root = document.getElementById('house')) {
   if (body) bodyWrap.append(rule, body);
   root.append(bodyWrap);
 
-  const scene = mountScene(sceneHost, 'embers');
+  const scene = mountScene(sceneHost, 'video:house');
   const live = lifecycle(root, [scene]);
 
   if (!reducedMotion) {
     const words = [...splitWords(lit), ...splitWords(tagline)];
     lit.classList.add('is-scrub');
     tagline.classList.add('is-scrub');
-    gsap.set(words, { opacity: 0.16 });
+    // unlit words stay readable (the shared floor); lit words step up to a warmer bone, as lib/text.js does
+    gsap.set(words, { opacity: WORD_FLOOR, color: '#ede8df' });
     const n = words.length;
     const tl = gsap.timeline({ defaults: { ease: 'none' } })
-      .to(words, { opacity: 1, duration: 0.1, stagger: { each: (1 - 0.1) / Math.max(1, n - 1) } }, 0)
+      .to(words, { opacity: 1, color: '#fff6e0', duration: 0.1, stagger: { each: (1 - 0.1) / Math.max(1, n - 1) } }, 0)
       .fromTo(head, { opacity: 1 }, { opacity: 0.55, duration: 1 }, 0);
     ScrollTrigger.create({
       trigger: stage,
-      start: 'top top',
-      end: () => `+=${Math.round(window.innerHeight * (n > 40 ? 1.5 : 1.2))}`,
-      pin: true, scrub: 0.6, anticipatePin: 1, invalidateOnRefresh: true,
+      start: 'top 78%',
+      end: 'bottom 42%',
+      scrub: 0.6, invalidateOnRefresh: true,
       animation: tl,
       onUpdate: (self) => scene.setProgress(self.progress),
     });

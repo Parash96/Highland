@@ -10,7 +10,7 @@ import { perfTier, reducedMotion, quality, tierReady } from '../lib/env.js';
 import { bakeFbm } from './mistRidge/noise.js';
 import { acquireRenderer, canUseWebGL } from '../three/renderer.js';
 import { createLite } from './mistRidge/lite.js';
-import { mistVert, mistFrag, compFrag } from './shaders/mistRidge.glsl.js';
+import { mistVert, mistFrag, compFrag, cloudFrag, moonAt } from './shaders/mistRidge.glsl.js';
 
 export const PUSH = 1.42; // camera travel at progress 1 (world units; the nearest ridge sits at 1.55)
 
@@ -26,7 +26,7 @@ async function fbmTexture(THREE, size = 256) {
   return tex;
 }
 
-async function createGL(host, root) {
+async function createGL(host, root, overlay) {
   const h = await acquireRenderer('mistRidge', root, { alpha: false, antialias: false });
   if (!h) return null;
   const { THREE, renderer, canvas } = h;
@@ -40,6 +40,12 @@ async function createGL(host, root) {
     uTime: { value: 0 }, uCam: { value: 0 }, uAspect: { value: 1 }, uLook: { value: new THREE.Vector2() },
   };
   const rt = new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false, stencilBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter });
+  const rtC = new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false, stencilBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter });
+  const moon = { value: new THREE.Vector2(0.3, 0.3) };
+  const cloudMat = new THREE.ShaderMaterial({
+    vertexShader: mistVert, fragmentShader: cloudFrag, depthTest: false, depthWrite: false,
+    uniforms: { ...shared, uNoise: { value: noise }, uMoon: moon },
+  });
   const mistMat = new THREE.ShaderMaterial({
     vertexShader: mistVert, fragmentShader: mistFrag, depthTest: false, depthWrite: false,
     uniforms: { ...shared, uNoise: { value: noise } },
@@ -48,11 +54,13 @@ async function createGL(host, root) {
     vertexShader: mistVert, fragmentShader: compFrag, depthTest: false, depthWrite: false,
     uniforms: {
       ...shared, uMist: { value: rt.texture }, uRes: { value: new THREE.Vector2(1, 1) },
-      uReveal: { value: 1 }, uGrain: { value: 0.045 }, uMoon: { value: new THREE.Vector2(0.3, 0.3) },
+      uReveal: { value: 1 }, uGrain: { value: 0.045 }, uMoon: moon, uMoonR: { value: 0.078 }, uClouds: { value: rtC.texture }, uNoise: { value: noise },
     },
   });
   const mistScene = new THREE.Scene();
   mistScene.add(new THREE.Mesh(quad, mistMat));
+  const cloudScene = new THREE.Scene();
+  cloudScene.add(new THREE.Mesh(quad, cloudMat));
   const compScene = new THREE.Scene();
   compScene.add(new THREE.Mesh(quad, compMat));
 
@@ -63,11 +71,15 @@ async function createGL(host, root) {
     h.setSize(w, hh);
     renderer.getDrawingBufferSize(buf);
     rt.setSize(Math.max(1, Math.round(buf.x / 2)), Math.max(1, Math.round(buf.y / 2)));
+    rtC.setSize(Math.max(1, Math.round(buf.x / 2)), Math.max(1, Math.round(buf.y / 2)));
+    overlay.layer?.resize(w, hh);
     const aspect = w / hh;
     shared.uAspect.value = aspect;
     compMat.uniforms.uRes.value.copy(buf);
     // the moon sits upper right, pulled inward on tall screens
-    compMat.uniforms.uMoon.value.set(Math.min(0.3 * aspect, 0.42) * (aspect < 1 ? 0.62 : 1), aspect < 1 ? 0.33 : 0.29);
+    const m = moonAt(aspect);
+    compMat.uniforms.uMoon.value.set(m.x, m.y);
+    compMat.uniforms.uMoonR.value = m.r;
     pr = renderer.getPixelRatio();
   }
   function render() {
@@ -75,17 +87,30 @@ async function createGL(host, root) {
     if (renderer.getPixelRatio() !== pr) resize();
     renderer.setRenderTarget(rt);
     renderer.render(mistScene, cam);
+    renderer.setRenderTarget(rtC);
+    renderer.render(cloudScene, cam);
     renderer.setRenderTarget(null);
     renderer.render(compScene, cam);
+    // an overlay scene drawn into this same canvas (the hero's pour): no extra renderer slot
+    if (overlay.layer?.active()) {
+      const ac = renderer.autoClear;
+      const cc = renderer.getClearAlpha();
+      renderer.autoClear = false;
+      renderer.clearDepth();
+      renderer.setClearColor(0x000000, 0); // transmission buffers then mark empty space (see materials/glass.js)
+      overlay.layer.render(renderer);
+      renderer.setClearColor(0x0f0f10, cc);
+      renderer.autoClear = ac;
+    }
   }
   resize();
   // compile both programs off the main thread where the driver allows it, then draw once
-  try { await renderer.compileAsync?.(compScene, cam); await renderer.compileAsync?.(mistScene, cam); } catch { /* compiled on first draw */ }
+  try { await renderer.compileAsync?.(compScene, cam); await renderer.compileAsync?.(mistScene, cam); await renderer.compileAsync?.(cloudScene, cam); } catch { /* compiled on first draw */ }
   render();
   return {
-    canvas, shared, compMat, resize, render,
+    canvas, shared, compMat, resize, render, THREE, renderer,
     dispose() {
-      rt.dispose(); mistMat.dispose(); compMat.dispose(); quad.dispose(); noise.dispose();
+      rt.dispose(); rtC.dispose(); cloudMat.dispose(); mistMat.dispose(); compMat.dispose(); quad.dispose(); noise.dispose();
       h.release();
     },
   };
@@ -116,6 +141,7 @@ const lite = createLite(root, { still, particles: quality.particles || 400, lazy
   let time = 0;
   let last = 0;
   let camTarget = 0, camNow = 0;
+  const overlay = { layer: null, factory: null };
   const look = { x: 0, y: 0, tx: 0, ty: 0 };
 
   const io = new IntersectionObserver(([e]) => {
@@ -157,29 +183,55 @@ const lite = createLite(root, { still, particles: quality.particles || 400, lazy
     gl = null;
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
+    try { overlay.layer?.dispose?.(); } catch { /* context already gone */ }
+    overlay.layer = null;
     try { g.dispose(); } catch { /* context already gone */ }
     root.classList.remove('has-gl');
     lite.bake();
     opts.onFallback?.();
     sync();
+    // the GPU usually comes back (tab restore, driver reset): rebuild on a fresh context, a few tries
+    restoreTries = 0;
+    setTimeout(restore, 1500);
+  }
+
+  let restoreTries = 0;
+  async function restore() {
+    if (disposed || gl || restoreTries++ > 3) return;
+    let g = null;
+    try { g = await createGL(el, root, overlay); } catch { g = null; }
+    if (disposed) { g?.dispose(); return; }
+    if (!g) { setTimeout(restore, 3000); return; }
+    gl = g;
+    wire();
+    if (overlay.factory) {
+      try { overlay.layer = await overlay.factory(gl.THREE, gl.renderer); gl.resize(); } catch { overlay.layer = null; }
+    }
+    opts.onRestore?.(!!overlay.layer);
+    gl.render();
+    sync();
+  }
+  function wire() {
+    gl.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fallBack(); });
+    gl.canvas.addEventListener('webglcontextrestored', () => { if (!gl) restore(); });
+    gl.shared.uCam.value = camNow;
+    root.classList.add('has-gl');
   }
 
   const ready = (async () => {
     if (still) return;
     await tierReady;
-    if (!canUseWebGL() || disposed) return;
+    if (!canUseWebGL() || disposed || opts.noGL) return;
     try {
-      gl = await createGL(el, root);
+      gl = await createGL(el, root, overlay);
     } catch (err) {
       console.warn('mistRidge: WebGL path failed, using the layered scene:', err);
       gl = null;
     }
     if (!gl) { lite.bake(); return; }
     if (disposed) { gl.dispose(); gl = null; return; }
-    gl.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fallBack(); });
-    gl.shared.uCam.value = camNow;
+    wire();
     gl.render();
-    root.classList.add('has-gl');
     addEventListener('pointermove', onPointer, { passive: true });
     sync();
   })();
@@ -196,6 +248,23 @@ const lite = createLite(root, { still, particles: quality.particles || 400, lazy
       lite.setCam(c);
       if (gl && !raf) { camNow = c; gl.shared.uCam.value = c; }
     },
+    /**
+     * Draw another scene into this canvas after the mist. `factory(THREE, renderer)` resolves to
+     * { active(), resize(w, h), render(renderer) }. Resolves to the layer, or null without WebGL.
+     */
+    async attach(factory) {
+      await ready;
+      if (!gl) return null;
+      overlay.factory = factory;
+      const layer = await factory(gl.THREE, gl.renderer);
+      if (!gl || disposed) { layer?.dispose?.(); return null; }
+      overlay.layer = layer;
+      gl.resize();
+      return layer;
+    },
+    /** draw a frame now (the overlay changed while the loop is idle) */
+    redraw() { if (gl && !raf) gl.render(); },
+    get hasGL() { return !!gl; },
     /** fade the scene up from ink (CSS; the hero calls this as the gate ring opens) */
     reveal() { root.classList.add('is-revealed'); },
     dispose() {
@@ -203,6 +272,8 @@ const lite = createLite(root, { still, particles: quality.particles || 400, lazy
       running = false;
       if (raf) cancelAnimationFrame(raf);
       io.disconnect();
+      overlay.layer?.dispose?.();
+      overlay.layer = null;
       removeEventListener('pointermove', onPointer);
       gl?.dispose();
       gl = null;

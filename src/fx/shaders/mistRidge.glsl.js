@@ -24,6 +24,13 @@ export const BANKS = [
 ];
 export const VP = 0.0; // vanishing point height (screen units from centre)
 
+/** The moon: centre in screen units from the middle (x stretched on tall screens) and radius (screen height = 1).
+ *  Upper right, clear of the word at rest and of the word's place above the glass during the pour. */
+export function moonAt(aspect) {
+  if (aspect >= 1) return { x: Math.min(0.36 * aspect, 0.6), y: 0.28, r: 0.078 };
+  return { x: 0.25 * aspect * Math.pow(1 / aspect, 0.6), y: 0.385, r: 0.058 };
+}
+
 const vec = (n) => (Number.isInteger(n) ? `${n}.0` : String(n));
 const layerConsts = LAYERS.map((l, i) => `const vec4 L${i} = vec4(${vec(l.z)}, ${vec(l.b)}, ${vec(l.a)}, ${vec(l.f)}); const float S${i} = ${vec(l.s)};`).join('\n');
 const bankConsts = BANKS.map((m, i) => `const vec4 M${i} = vec4(${vec(m.z)}, ${vec(m.h)}, ${vec(m.t)}, ${vec(m.v)});`).join('\n');
@@ -82,6 +89,63 @@ void main() {
 }
 `;
 
+// Clouds: three banks of fbm cloud drifting across the sky at their own speeds, moonlit on the edges that
+// face the moon, passing in front of it. Rendered at half resolution into RGBA (premultiplied colour + cover).
+export const CLOUDS = [
+  // y: band centre, h: half height, s: scale, v: drift (screen units / s), o: opacity, k: coverage
+  { y: 0.37, h: 0.17, s: 1.0, v: 0.011, o: 0.92, k: 0.36 },
+  { y: 0.23, h: 0.14, s: 1.45, v: 0.018, o: 0.88, k: 0.35 },
+  { y: 0.1, h: 0.11, s: 2.1, v: 0.027, o: 0.8, k: 0.34 },
+];
+const cloudLayers = CLOUDS.map((c, i) => /* glsl */ `
+  {
+    vec4 L = vec4(${vec(c.y)}, ${vec(c.h)}, ${vec(c.s)}, ${vec(c.k)});
+    vec2 pp = p + vec2(uLook.x * 0.01 * float(${i + 1}), 0.0);
+    float d = dens(pp, L, ${vec(c.v)}, ${vec(3.7 + i * 17.3)});
+    vec2 toMoon = normalize(uMoon - pp + 1e-4);
+    float dm = length(uMoon - pp);
+    float seed = ${vec(3.7 + i * 17.3)};
+    float dT = dens(pp + toMoon * 0.03, L, ${vec(c.v)}, seed);  // toward the moon
+    float dU = dens(pp + vec2(0.0, 0.035), L, ${vec(c.v)}, seed); // above
+    float near = exp(-dm * 2.6);
+    // moonlit rims: the edges facing the moon, and every upper edge a little (moonlight from above)
+    float rimM = clamp((d - dT) * 3.0, 0.0, 1.0);
+    float rimU = clamp((d - dU) * 2.2, 0.0, 1.0);
+    // depth: thick cores darken, thin veils near the moon glow through
+    float core = smoothstep(0.35, 0.95, d);
+    float thin = d * (1.0 - d);
+    vec3 body = mix(vec3(0.15, 0.165, 0.19), vec3(0.055, 0.062, 0.075), core) * ${vec(1 - i * 0.12)};
+    vec3 col = body
+      + vec3(0.72, 0.75, 0.8) * rimM * (0.18 + 1.9 * near)
+      + vec3(0.42, 0.45, 0.5) * rimU * (0.22 + 0.6 * near)
+      + vec3(0.62, 0.64, 0.66) * thin * near * 2.2;
+    float a = d * ${vec(c.o)};
+    acc = acc * (1.0 - a) + col * a;
+    cover = cover * (1.0 - a) + a;
+  }`).join('');
+export const cloudFrag = /* glsl */ `
+precision highp float;
+uniform sampler2D uNoise;
+uniform vec2 uMoon;
+${common}
+float fbm(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
+float dens(vec2 p, vec4 L, float v, float seed) {
+  vec2 q = p * L.z + vec2(seed, seed * 0.37);
+  q.x -= uTime * v * L.z;
+  float w = fbm(q * 0.55 + vec2(uTime * 0.004, seed));
+  float n = fbm(vec2(q.x * 0.8, q.y * 1.6) + vec2(w * 1.4, w * 0.7));
+  float band = smoothstep(L.x - L.y, L.x, p.y) * smoothstep(L.x + L.y * 1.6, L.x + L.y * 0.2, p.y);
+  return smoothstep(L.w, L.w + 0.3, n * (0.55 + 0.45 * band) + band * 0.12 - 0.06) * band;
+}
+void main() {
+  vec2 p = (vUv - 0.5) * vec2(uAspect * portraitX(uAspect), 1.0);
+  vec3 acc = vec3(0.0);
+  float cover = 0.0;
+  ${cloudLayers}
+  gl_FragColor = vec4(acc, cover);
+}
+`;
+
 export const compFrag = /* glsl */ `
 precision highp float;
 uniform sampler2D uMist;
@@ -89,6 +153,9 @@ uniform vec2 uRes;
 uniform float uReveal;
 uniform float uGrain;
 uniform vec2 uMoon;
+uniform float uMoonR;
+uniform sampler2D uClouds;
+uniform sampler2D uNoise;
 ${common}
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -122,10 +189,17 @@ vec3 sky(vec2 p) {
     float star = smoothstep(size, 0.0, r) * tw * smoothstep(-0.05, 0.25, p.y);
     c += vec3(0.86, 0.88, 0.95) * star * (h - 0.9) * 9.0;
   }
-  // the moon: a faint disc and a wide glow
+  // the moon: a large, bright disc with a soft surface, a halo and a wide glow (kept dimmer than the word)
   float dm = length(p - uMoon);
-  c += vec3(0.62, 0.66, 0.72) * (exp(-dm * 5.5) * 0.11 + exp(-dm * 20.0) * 0.12);
-  c = mix(c, vec3(0.8, 0.79, 0.75), smoothstep(0.017, 0.0145, dm) * 0.55);
+  float MR = uMoonR;
+  float out_ = max(dm - MR, 0.0);
+  // halo and bloom-like glow from the shader (no post pass), always dimmer than the bone word
+  c += vec3(0.62, 0.66, 0.72) * (exp(-dm * 3.0) * 0.12 + exp(-out_ * 9.0) * 0.2 + exp(-out_ * 34.0) * 0.22);
+  vec2 mq = (p - uMoon) / MR;
+  float surf = texture2D(uNoise, mq * 0.18 + vec2(0.31, 0.77)).r * 0.6 + texture2D(uNoise, mq * 0.5 + vec2(0.1, 0.4)).r * 0.4;
+  float limb = sqrt(max(0.0, 1.0 - dot(mq, mq)));
+  vec3 disc = vec3(0.97, 0.96, 0.92) * (0.84 + 0.16 * limb) * (1.0 - smoothstep(0.42, 0.68, surf) * 0.22);
+  c = mix(c, disc, smoothstep(MR, MR * 0.965, dm));
   return c;
 }
 
@@ -155,6 +229,8 @@ vec3 layerColor(int i, vec2 q, float r, float b, float a, float f, float s, floa
 void main() {
   vec2 p = (vUv - 0.5) * vec2(uAspect * portraitX(uAspect), 1.0);
   vec3 col = sky(p);
+  vec4 cl = texture2D(uClouds, vUv);
+  col = col * (1.0 - cl.a) + cl.rgb;
   vec4 mist = texture2D(uMist, vUv);
   float px = 1.0 / uRes.y;
   vec3 mistTint = vec3(0.47, 0.52, 0.57);
