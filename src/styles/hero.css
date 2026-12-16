@@ -180,3 +180,53 @@
 .hero--mist .hero__deva { height: 1.2em; line-height: 1.2; white-space: nowrap; }
 .hero--mist .hero__line { height: 1.4em; line-height: 1.4; white-space: nowrap; max-width: none; }
 .hero--mist h1 { height: 0.86em; }
+
+/* ---------- the hero stage: real peaks under the moon, real clouds, the pour canvas on top ---------- */
+.hs { position: absolute; inset: 0; overflow: hidden; background: var(--ink); opacity: 0; transition: opacity 2.4s var(--ease-out); }
+.hs.is-revealed { opacity: 1; }
+.hs > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* stand-in until the photograph arrives: moonlit night sky over two ridges */
+.hs__sky {
+  background:
+    radial-gradient(circle at 80% 22%, rgb(236 235 228 / 0.95) 0 2.6vmin, rgb(220 222 226 / 0.5) 2.9vmin, transparent 3.2vmin),
+    radial-gradient(circle at 80% 22%, rgb(170 182 200 / 0.28), transparent 26vmin),
+    radial-gradient(90% 60% at 72% 26%, rgb(92 108 130 / 0.22), transparent 70%),
+    linear-gradient(180deg, #07080b 0%, #0d1118 40%, #1a2430 66%, #10151b 100%);
+}
+.hs__sky::before, .hs__sky::after { content: ''; position: absolute; inset: 0; }
+.hs__sky::before { /* far range, moonlit */
+  background: linear-gradient(180deg, #4a5868 0%, #222b35 40%, #141a21 100%);
+  clip-path: polygon(0 74%, 8% 66%, 15% 70%, 24% 58%, 31% 63%, 38% 52%, 46% 60%, 55% 49%, 63% 57%, 71% 50%, 79% 59%, 87% 54%, 94% 62%, 100% 58%, 100% 100%, 0 100%);
+  opacity: 0.85;
+}
+.hs__sky::after { /* near range */
+  background: linear-gradient(180deg, #1b222b, #0f1215 60%);
+  clip-path: polygon(0 84%, 10% 76%, 19% 81%, 30% 72%, 42% 80%, 53% 74%, 64% 82%, 76% 75%, 88% 83%, 100% 78%, 100% 100%, 0 100%);
+}
+.hs__drift { will-change: transform; }
+.hs__photo {
+  object-fit: cover; object-position: 50% 42%; opacity: 0; transition: opacity 2s var(--ease-out);
+  transform-origin: 62% 40%; animation: hs-kenburns 70s ease-in-out infinite alternate;
+}
+.hs.has-photo .hs__photo { opacity: 1; }
+.hs.has-photo .hs__sky { opacity: 0; transition: opacity 2s var(--ease-out) 0.4s; }
+@keyframes hs-kenburns { from { transform: scale(1.04) translate3d(0, 0, 0); } to { transform: scale(1.13) translate3d(-1.6%, -1%, 0); } }
+.hs__fog { will-change: transform; }
+.hs__clouds { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: screen; opacity: 0; transition: opacity 3s var(--ease-out); }
+.hs.has-clouds .hs__clouds { opacity: 0.6; }
+.hs__shade { /* keeps the bone word on top of any photograph, and hands the section to ink */
+  background:
+    linear-gradient(180deg, rgb(8 9 11 / 0.35) 0%, transparent 28%, transparent 62%, var(--ink) 100%),
+    radial-gradient(120% 90% at 50% 45%, transparent 50%, rgb(8 9 11 / 0.55));
+}
+.hs__gl { z-index: 5; }
+.hs.is-paused .hs__photo, .hs.is-still .hs__photo { animation-play-state: paused; }
+.hs.is-still .hs__photo { animation: none; transform: scale(1.06); }
+@media (prefers-reduced-motion: reduce) { .hs { transition: none; } .hs__photo { animation: none; transform: scale(1.06); } }
+
+/* the morph: a light line rides the wipe from the L to the bottle */
+.hw__wipe {
+  position: absolute; left: -0.1em; right: -0.1em; height: 0.06em; opacity: 0; pointer-events: none; transform: translateY(-50%) skewY(-4deg);
+  background: radial-gradient(50% 50% at 50% 50%, rgb(255 236 196 / 0.95), rgb(226 176 100 / 0.35) 45%, transparent 70%);
+  filter: blur(0.6px); mix-blend-mode: screen;
+}

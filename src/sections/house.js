@@ -1,6 +1,6 @@
 // The House (owned by P1-sections). Large Bodoni paragraphs whose words light up with scroll. Not pinned:
 // the hero's pour pin replaced this one (p4-hero-pour), so the home page keeps two pins (hero, Range).
-// Backdrop: mountScene('embers'). Reduced motion: no pin, no scrub, all words lit, scene on its still frame.
+// Backdrop: mountScene('video:house') (p6-footage's real footage; until that lands, mountScene warns and stubs). Reduced motion: no pin, no scrub, all words lit, scene on its still frame.
 import { gsap, ScrollTrigger } from '../lib/smooth.js';
 import { splitWords, WORD_FLOOR } from '../lib/text.js';
 import { reducedMotion } from '../lib/env.js';
@@ -38,7 +38,7 @@ export function initHouse(root = document.getElementById('house')) {
   if (body) bodyWrap.append(rule, body);
   root.append(bodyWrap);
 
-  const scene = mountScene(sceneHost, 'embers');
+  const scene = mountScene(sceneHost, 'video:house');
   const live = lifecycle(root, [scene]);
 
   if (!reducedMotion) {
