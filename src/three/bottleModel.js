@@ -13,13 +13,13 @@ import { createClosure } from './materials/closure.js';
 import { radialTexture } from './materials/maps.js';
 
 // n: superellipse exponent (2 = round). depth: front-to-back scale. Between roundFrom and roundTo the
-// section eases back to a round neck. labelArc overrides the profile's wrap angle for flat-faced bottles.
+// section eases back to a round neck. slim narrows the body (not the neck) toward the reference proportions. labelArc overrides the profile's wrap angle for flat-faced bottles.
 export const SHAPES = {
   bandipur: { n: 2, depth: 1, foil: { from: -0.1 } },
-  'gurkhas-guns': { n: 9, depth: 0.72, roundFrom: 1.86, roundTo: 2.08, labelArc: 1.55 },
+  'gurkhas-guns': { n: 9, depth: 0.72, slim: 0.86, roundFrom: 1.86, roundTo: 2.08, labelArc: 1.55 },
   yeti: { n: 2, depth: 1, lip: 0.05 },
   highlander: { n: 6, depth: 0.58, roundFrom: 2.05, roundTo: 2.34, labelArc: 1.5, collar: { y0: 2.37, y1: 2.55 } },
-  virgin: { n: 3.4, depth: 0.82, roundFrom: 1.9, roundTo: 2.22, labelArc: 1.85, foil: { from: -0.12 } },
+  virgin: { n: 3.4, depth: 0.82, slim: 0.8, roundFrom: 1.9, roundTo: 2.22, labelArc: 1.85, foil: { from: -0.12 } },
   challenger: { n: 2, depth: 1, collar: { y0: 2.33, y1: 2.46 } },
 };
 
@@ -41,7 +41,8 @@ function section(theta, n) {
 function resample(THREE, profile, shape) {
   const pts = profile.lathe.map(([r, y]) => new THREE.Vector3(r, y, 0));
   const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-  const out = curve.getSpacedPoints(150).map((p) => [Math.max(0, p.x), p.y]);
+  const slim = (y) => (shape.slim ? shape.slim + (1 - shape.slim) * smooth(shape.roundFrom ?? 2, shape.roundTo ?? 2.2, y) : 1);
+  const out = curve.getSpacedPoints(150).map((p) => [Math.max(0, p.x) * slim(p.y), p.y]);
   out[0] = [0, 0];
   const [nr, ny] = out[out.length - 1];
   const lip = shape.lip ?? 0.028;
