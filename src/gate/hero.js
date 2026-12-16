@@ -131,7 +131,6 @@ export function initHero(root = document.getElementById('hero')) {
     if (!w || p === last) return;
     last = p;
     const st = wordAt(p);
-    root.style.setProperty('--pour', p.toFixed(4));
     // the bottle leaves the slot: the typographic L is there in the same frame
     root.classList.toggle('is-pouring', st.lShow > 0);
     w.Lline.style.opacity = String(st.lShow * (1 - st.lFill * 0.85));

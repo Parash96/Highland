@@ -39,14 +39,22 @@ export function mountPour(root, { mist, still = false, gl = true } = {}) {
         // compile everything now, off the scroll path
         try {
           s.update(0.6, 0);
+          // compile with the on-screen state (tone mapping, clipping), so the variants match the real draw
+          renderer.toneMapping = THREE.NeutralToneMapping;
+          renderer.localClippingEnabled = true;
           await renderer.compileAsync?.(s.scene, s.camera);
+          renderer.toneMapping = THREE.NoToneMapping;
           s.update(p, 0);
         } catch { /* compiled on first draw */ }
+        let warm = true; // one scissored 1 px draw at load creates the transmission buffer and links the programs
         return {
-          active: () => p > 0.0005,
+          active: () => warm || p > 0.0005,
           resize(w, h) { view = [w, h]; s.resize(w, h); if (slotRect) s.setSlot(slotRect, w, h); },
           render(r) {
-            s.update(p, (performance.now() - t0) / 1000);
+            const warming = warm && p <= 0.0005;
+            warm = false;
+            s.update(warming ? 0.6 : p, (performance.now() - t0) / 1000);
+            if (warming) { r.setScissorTest(true); r.setScissor(0, 0, 1, 1); }
             const tm = r.toneMapping, tr = r.transmissionResolutionScale, lc = r.localClippingEnabled, ex = r.toneMappingExposure;
             r.toneMapping = THREE.NeutralToneMapping;
             r.toneMappingExposure = 1.05;
@@ -54,11 +62,12 @@ export function mountPour(root, { mist, still = false, gl = true } = {}) {
             r.localClippingEnabled = true;
             r.render(s.scene, s.camera);
             r.toneMapping = tm; r.toneMappingExposure = ex; r.transmissionResolutionScale = tr; r.localClippingEnabled = lc;
+            if (warming) { r.setScissorTest(false); s.update(p, 0); }
           },
           dispose() { s.dispose(); pour = null; },
         };
       });
-      if (layer) { mode = 'gl'; return; }
+      if (layer) { mode = 'gl'; mist.redraw?.(); return; }
     }
     ensureLite();
     await lite.ready;
