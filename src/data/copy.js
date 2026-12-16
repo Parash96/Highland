@@ -32,7 +32,7 @@ export const gate = {
 export const hero = {
   kicker: 'Highland Distillery · Nepal',
   title: 'Highland',
-  devanagari: 'हाइल्यान्डर',
+  devanagari: 'हाइल्याण्ड',
   line: 'Distilled where the air runs thin.',
   scroll: 'Scroll',
 };
