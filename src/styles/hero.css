@@ -188,8 +188,6 @@
 /* stand-in until the photograph arrives: moonlit night sky over two ridges */
 .hs__sky {
   background:
-    radial-gradient(circle at 80% 22%, rgb(236 235 228 / 0.95) 0 2.6vmin, rgb(220 222 226 / 0.5) 2.9vmin, transparent 3.2vmin),
-    radial-gradient(circle at 80% 22%, rgb(170 182 200 / 0.28), transparent 26vmin),
     radial-gradient(90% 60% at 72% 26%, rgb(92 108 130 / 0.22), transparent 70%),
     linear-gradient(180deg, #07080b 0%, #0d1118 40%, #1a2430 66%, #10151b 100%);
 }
@@ -206,19 +204,50 @@
 .hs__drift { will-change: transform; }
 .hs__photo {
   object-fit: cover; object-position: 50% 42%; opacity: 0; transition: opacity 2s var(--ease-out);
+  filter: brightness(0.74) saturate(0.82) contrast(1.05); /* graded to a moonlit night, so the bone word and copy lead */
   transform-origin: 62% 40%; animation: hs-kenburns 70s ease-in-out infinite alternate;
 }
 .hs.has-photo .hs__photo { opacity: 1; }
 .hs.has-photo .hs__sky { opacity: 0; transition: opacity 2s var(--ease-out) 0.4s; }
 @keyframes hs-kenburns { from { transform: scale(1.04) translate3d(0, 0, 0); } to { transform: scale(1.13) translate3d(-1.6%, -1%, 0); } }
-.hs__fog { will-change: transform; }
-.hs__clouds { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: screen; opacity: 0; transition: opacity 3s var(--ease-out); }
-.hs.has-clouds .hs__clouds { opacity: 0.6; }
-.hs__shade { /* keeps the bone word on top of any photograph, and hands the section to ink */
+/* the moon: the photograph's sky has none. Upper right, above the peaks and clear of the word */
+.hs__moon {
+  --d: min(15.5vh, 19vw); position: absolute; left: calc(79% - var(--d) / 2); top: calc(21% - var(--d) / 2); width: var(--d); height: var(--d);
+  border-radius: 50%;
+  box-shadow: 0 0 calc(var(--d) * 0.18) rgb(236 238 240 / 0.55), 0 0 calc(var(--d) * 0.7) rgb(196 210 228 / 0.32), 0 0 calc(var(--d) * 2.2) rgb(150 172 204 / 0.2);
   background:
-    linear-gradient(180deg, rgb(8 9 11 / 0.35) 0%, transparent 28%, transparent 62%, var(--ink) 100%),
-    radial-gradient(120% 90% at 50% 45%, transparent 50%, rgb(8 9 11 / 0.55));
+    radial-gradient(circle at 34% 38%, rgb(150 152 150 / 0.3), transparent 17%),
+    radial-gradient(circle at 46% 30%, rgb(160 162 158 / 0.2), transparent 12%),
+    radial-gradient(circle at 60% 58%, rgb(150 150 146 / 0.26), transparent 20%),
+    radial-gradient(circle at 40% 66%, rgb(170 170 164 / 0.16), transparent 11%),
+    radial-gradient(circle at 70% 36%, rgb(176 176 170 / 0.22), transparent 9%),
+    radial-gradient(circle at 42% 40%, #fbfaf4 0%, #efede4 55%, #d9d7cd 82%, #bebcb2 100%);
 }
+.hs__moon > i { /* fine surface grain and a soft terminator */
+  position: absolute; inset: 0; border-radius: 50%;
+  background:
+    radial-gradient(circle at 26% 74%, rgb(255 255 255 / 0.5) 0 1.2%, transparent 3%),
+    radial-gradient(circle at 63% 80%, rgb(140 140 136 / 0.25), transparent 7%),
+    radial-gradient(circle at 78% 52%, rgb(140 140 136 / 0.2), transparent 6%),
+    radial-gradient(120% 120% at 34% 30%, transparent 70%, rgb(60 66 78 / 0.16) 100%);
+}
+@media (max-aspect-ratio: 1/1) { .hs__moon { --d: min(11vh, 26vw); left: calc(74% - var(--d) / 2); top: calc(12.5% - var(--d) / 2); } }
+.hs__fog { will-change: transform; mix-blend-mode: screen; } /* the blend lives on the layer: will-change isolates it, so a blend on the video inside would only blend with nothing */
+.hs__clouds {
+  position: absolute; inset: -6% -10%; width: 120%; height: 112%; object-fit: cover; opacity: 0;
+  filter: brightness(1.35) contrast(1.15); transition: opacity 3s var(--ease-out);
+  animation: hs-cloud-drift 90s ease-in-out infinite alternate;
+}
+.hs.has-clouds .hs__clouds { opacity: 0.72; }
+@keyframes hs-cloud-drift { from { transform: translate3d(-4%, 0, 0) scale(1.02); } to { transform: translate3d(4%, -1.5%, 0) scale(1.06); } }
+.hs.is-paused .hs__clouds { animation-play-state: paused; }
+.hs__shade { /* keeps the bone word on top of the photograph */
+  background:
+    linear-gradient(180deg, rgb(8 9 11 / 0.3) 0%, transparent 28%),
+    radial-gradient(60% 26% at 50% 66%, rgb(8 9 11 / 0.32), transparent), /* a little shade behind the line of copy */
+    radial-gradient(120% 90% at 50% 45%, transparent 50%, rgb(8 9 11 / 0.5));
+}
+.hs__floor { background: linear-gradient(180deg, transparent 64%, var(--ink) 100%); } /* hands the section to ink */
 .hs__gl { z-index: 5; }
 .hs.is-paused .hs__photo, .hs.is-still .hs__photo { animation-play-state: paused; }
 .hs.is-still .hs__photo { animation: none; transform: scale(1.06); }

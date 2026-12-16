@@ -69,10 +69,14 @@ export function mountHeroStage(el, opts = {}) {
   const root = document.createElement('div');
   root.className = 'hs' + (still ? ' is-still' : '');
   root.setAttribute('aria-hidden', 'true');
+  // photo (dimmed at the edges by the shade), then the moon above the shade, then the clouds over the moon,
+  // then the floor that hands the section to ink, then the pour canvas
   root.innerHTML = '<div class="hs__sky"></div>'
     + '<div class="hs__drift"><canvas class="hs__photo"></canvas></div>'
+    + '<div class="hs__shade"></div>'
+    + '<div class="hs__sky2"><div class="hs__moon"><i></i></div></div>'
     + '<div class="hs__fog"></div>'
-    + '<div class="hs__shade"></div>';
+    + '<div class="hs__floor"></div>';
   el.appendChild(root);
   const drift = root.querySelector('.hs__drift');
   const photo = root.querySelector('.hs__photo');
