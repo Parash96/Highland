@@ -163,3 +163,10 @@
 .hero--still .hero__scroll { display: none; }
 .pl--still { transform: translateY(9vh) scale(0.84); transform-origin: 50% 82%; }
 .hero--still .container > .label:not(.hero__scroll) { display: none; }
+
+/* font-load-stable: each line of hero copy reserves its own height, so swapping Inter Tight / Tiro in never
+   re-flows the centred column (and never moves the word) */
+.hero--mist > .container > .label:not(.hero__scroll) { height: 1.5em; line-height: 1.5; white-space: nowrap; }
+.hero--mist .hero__deva { height: 1.2em; line-height: 1.2; white-space: nowrap; }
+.hero--mist .hero__line { height: 1.4em; line-height: 1.4; white-space: nowrap; max-width: none; }
+.hero--mist h1 { height: 0.86em; }

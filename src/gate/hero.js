@@ -73,6 +73,7 @@ export function initHero(root = document.getElementById('hero')) {
 
   // ---------------------------------------------------------------- intro
   let introduced = false;
+  let introTl = null;
   function intro() {
     if (introduced) return;
     introduced = true;
@@ -81,9 +82,10 @@ export function initHero(root = document.getElementById('hero')) {
     if (!w) return;
     // reduced motion: the final still. The bottle stands beside the glass, so the word keeps its typographic L.
     if (still) return;
-    const tl = gsap.timeline({ delay: 0.15 });
+    const tl = gsap.timeline({ delay: 0.15, onComplete: () => { last = -1; if (pin) apply(pin.progress); } });
+    introTl = tl;
     tl.fromTo([w.segs[0], w.L, w.segs[1]], { yPercent: 118, rotate: 4 }, { yPercent: 0, rotate: 0, duration: 1.5, ease: 'expo.out', stagger: 0.06 }, 0)
-      .fromTo(w.word, { letterSpacing: '0.12em' }, { letterSpacing: '0em', duration: 2.2, ease: 'expo.out', clearProps: 'letterSpacing' }, 0)
+      .fromTo(title, { scale: 1.035 }, { scale: 1, duration: 2.2, ease: 'expo.out', transformOrigin: '50% 50%' }, 0)
       .fromTo(kicker, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 1.2, ease: 'power3.out' }, 0.35)
       // the L becomes the bottle: a light sweep crosses it as the glyph gives way
       .call(() => root.classList.add('is-bottle'), null, 1.45)
@@ -130,6 +132,8 @@ export function initHero(root = document.getElementById('hero')) {
   function apply(p) {
     if (!w || p === last) return;
     last = p;
+    // scrolling during the intro: the intro lands at once, then the scroll owns the word and the copy
+    if (p > 0.0005 && introTl?.isActive()) { introTl.progress(1); root.classList.add('is-bottle'); }
     const st = wordAt(p);
     // the bottle leaves the slot: the typographic L is there in the same frame
     root.classList.toggle('is-pouring', st.lShow > 0);
