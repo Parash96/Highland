@@ -37,8 +37,33 @@ export function createGlass(THREE, { tint = '#ffffff', opacity = 0.15, cold = fa
          transmitted.a = mix( 1.0, hdBodyAlpha, hdBg );
          material.transmissionAlpha = mix( material.transmissionAlpha, transmitted.a, material.transmission );`,
       );
+    mat.userData.patch(shader);
   };
-  mat.customProgramCacheKey = () => 'hd-glass';
+  mat.userData.patch = (shader) => {
+    // Highlander-only frost (set later through userData.frost): satin frosted glass with a clear window at label
+    // height, an icy veil and a cool blue glint. The shared clear glass compiles without any of this.
+    if (!mat.userData.frost) return;
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', 'varying vec3 vHdPos;\nvoid main() {')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHdPos = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'varying vec3 vHdPos;\nvoid main() {')
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        // clear window: the body at label height stays crisp, shoulders, base and neck are frosted
+        float hdWin = smoothstep(0.34, 0.48, vHdPos.y) * ( 1.0 - smoothstep(1.66, 1.82, vHdPos.y) );
+        roughnessFactor = mix( max( roughnessFactor, 0.32 ), 0.06, hdWin );`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        normal = normalize( mix( normal, nonPerturbedNormal, hdWin ) );`)
+      .replace('#include <opaque_fragment>', `float hdFrost = 1.0 - hdWin;
+        float hdFres = pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 2.2 );
+        float hdSx = ( normal.x + 0.5 ) / 0.09;
+        float hdStreak = exp( - hdSx * hdSx ) * ( 0.4 + 0.6 * smoothstep( 0.0, 2.2, vHdPos.y ) );
+        vec3 hdIce = vec3( 0.30, 0.62, 1.0 );
+        outgoingLight += hdIce * ( hdFrost * ( 0.13 + 0.42 * hdFres ) + hdStreak * 1.0 * hdFrost + hdWin * hdFres * 0.3 );
+        outgoingLight = mix( outgoingLight, outgoingLight * vec3( 0.86, 0.95, 1.08 ), hdFrost );
+        #include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => ( mat.userData.frost ? 'hd-glass-frost' : 'hd-glass' );
   setCold(mat, cold, condensation);
   return mat;
 }

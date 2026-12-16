@@ -237,7 +237,7 @@ function runAsk(root, { brand = false } = {}) {
   const prog = { v: 0 };
   const setProg = () => {
     ui.arc.style.strokeDashoffset = String(1 - prog.v);
-    ui.signature.setAttribute('aria-valuenow', String(Math.round(prog.v * 100)));
+    if (ui.signature.getAttribute('role') === 'progressbar') ui.signature.setAttribute('aria-valuenow', String(Math.round(prog.v * 100)));
   };
   let draw;
   if (reducedMotion) {

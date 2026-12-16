@@ -60,7 +60,7 @@ export function initRange(root = document.getElementById('range')) {
     const a = h('a', 'range__link');
     a.href = `/brands/${b.slug}.html`;
     a.dataset.brandLink = b.slug;
-    a.setAttribute('aria-label', `${b.name}, ${b.category}. Open the ${b.name} page.`);
+    a.setAttribute('aria-label', `${b.name}, ${b.category}${b.abv ? `, ${b.abv}%` : ''}. ${copy.cta}`); // F8: starts with the visible name
     const slot = h('div', 'range__bottle');
     slot.dataset.bottleSlot = b.slug;
     const cap = h('div', 'range__caption');
@@ -148,7 +148,7 @@ export function initRange(root = document.getElementById('range')) {
         onUpdate: () => { if (tween) update(tween.progress()); },
         scrollTrigger: {
           trigger: pin, start: 'top top', end: () => `+=${Math.round(dist() * 1.1)}`,
-          pin: true, scrub: 0.5, anticipatePin: 1, invalidateOnRefresh: true,
+          pin: true, scrub: 0.5, anticipatePin: 1, invalidateOnRefresh: true, refreshPriority: -1, // after the hero pin
         },
       });
     }, root);
