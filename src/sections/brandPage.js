@@ -48,7 +48,7 @@ function mark(el, placeholder) { if (placeholder) el.dataset.placeholder = ''; r
 
 export function initBrandPage({ scene, bottle, brand } = {}) {
   const slug = document.body.dataset.brand;
-  const root = document.getElementById('brand');
+  const root = document.getElementById('main');
   if (!brand || !root) return createStub();
 
   const cfg = LAYOUT[slug] || LAYOUT.bandipur;
