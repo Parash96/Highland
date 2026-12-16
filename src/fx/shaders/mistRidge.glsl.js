@@ -27,7 +27,7 @@ export const VP = 0.0; // vanishing point height (screen units from centre)
 /** The moon: centre in screen units from the middle (x stretched on tall screens) and radius (screen height = 1).
  *  Upper right, clear of the word at rest and of the word's place above the glass during the pour. */
 export function moonAt(aspect) {
-  if (aspect >= 1) return { x: Math.min(0.3 * aspect, 0.44), y: 0.27, r: 0.078 };
+  if (aspect >= 1) return { x: Math.min(0.36 * aspect, 0.6), y: 0.28, r: 0.078 };
   return { x: 0.25 * aspect * Math.pow(1 / aspect, 0.6), y: 0.385, r: 0.058 };
 }
 
