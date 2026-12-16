@@ -32,12 +32,12 @@
 .brand__emblem--under svg, .brand__emblem--above svg { width: clamp(72px, 8vw, 120px); }
 .brand__emblem--under { margin: 6px 0 2px; }
 .brand__emblem--above { margin-bottom: 4px; }
-.brand__emblem--behind, .brand__emblem--corner { position: absolute; z-index: 0; opacity: 0.4; }
+.brand__emblem--behind { position: absolute; z-index: 0; opacity: 0.4; }
 .brand__emblem--behind { width: min(62svh, 620px); top: 50%; transform: translateY(-58%); }
 .brand__hero[data-side='right'] .brand__emblem--behind { right: calc(var(--gutter) * -0.4 + 4vw); }
 .brand__hero[data-side='left'] .brand__emblem--behind { left: calc(var(--gutter) * -0.4 + 4vw); }
-.brand__emblem--corner { width: min(34svh, 320px); left: var(--gutter); top: 14svh; opacity: 0.5; }
-.brand__hero[data-side='left'] .brand__emblem--corner { left: auto; right: var(--gutter); }
+.brand__emblem--corner { width: clamp(88px, 15svh, 150px); margin-bottom: 8px; opacity: 0.85; }
+.brand__hero[data-side='left'] .brand__emblem--corner { margin-left: auto; }
 
 /* ---------------------------------------------------------------- the reveal (hero brands) */
 .reveal { list-style: none; margin: 0; padding: 0; }
@@ -141,7 +141,7 @@
   .brand__name[data-len='mid'] { font-size: clamp(56px, 16vw, 96px); }
   .brand__name[data-len='long'] { font-size: clamp(52px, 14vw, 84px); }
   .brand__hero .brand__emblem--behind, .brand__hero[data-side='left'] .brand__emblem--behind, .brand__hero[data-side='right'] .brand__emblem--behind { width: min(70vw, 340px); top: 4%; right: 50%; left: auto; transform: translate(50%, 0); }
-  .brand__emblem--corner, .brand__hero[data-side='left'] .brand__emblem--corner { width: 84px; top: 84px; left: var(--gutter); right: auto; }
+  .brand__emblem--corner, .brand__hero[data-side='left'] .brand__emblem--corner { width: 76px; margin: 0 0 4px; }
   .brand__myth { max-width: 28ch; }
   .notes { grid-template-columns: 1fr; gap: var(--s-3); }
   .note__head { grid-template-columns: 44px 1fr; column-gap: 16px; row-gap: 10px; }

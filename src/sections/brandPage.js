@@ -108,7 +108,7 @@ export function initBrandPage({ scene, bottle, brand } = {}) {
   emblemWrap.innerHTML = emblemSVG(slug, { title: false });
   const emblemSvg = emblemWrap.querySelector('svg');
   if (cfg.emblem === 'under') deva.after(emblemWrap);
-  else if (cfg.emblem === 'above') kicker.before(emblemWrap);
+  else if (cfg.emblem === 'above' || cfg.emblem === 'corner') kicker.before(emblemWrap); // in flow, so it can never overlap the copy (V1)
   else container.appendChild(emblemWrap);
 
   // hero entrance and the emblem drawing in, both on arrival
