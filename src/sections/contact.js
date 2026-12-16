@@ -117,7 +117,9 @@ export function initContact(root = document.getElementById('contact')) {
       form.hidden = false;
       inputs.name.focus();
     });
+    thanks.tabIndex = -1;
     status.append(thanks, sub, again);
+    thanks.focus({ preventScroll: true }); // F10: the form just vanished, so keep focus in the page flow
   });
 
   // ---------------- side ----------------

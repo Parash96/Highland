@@ -255,7 +255,7 @@ export function initBrandPage({ scene, bottle, brand } = {}) {
     });
     c.append(head, para, facts);
     if (motion) {
-      scrubWords(para, { start: 'top 82%', end: 'bottom 52%' });
+      scrubWords(para, { start: 'top 82%', end: 'bottom 52%', lift: true });
       revealOnScroll([...facts.children], { start: 'top 92%', y: 24, stagger: 0.12 });
       drawLine(head.querySelector('.story__rule'));
       facts.querySelectorAll('.fact__line').forEach((l) => drawLine(l, { start: 'top 96%' }));
@@ -274,12 +274,11 @@ export function initBrandPage({ scene, bottle, brand } = {}) {
     const dl = mark(h('dl', 'notes'), n.placeholder);
     noteItems.forEach(([k, t], i) => {
       const d = h('div', 'note');
-      d.append(
-        h('span', 'note__no', ROMAN[i]),
-        h('dt', 'label note__k', k),
-        h('span', 'note__line'),
-        h('dd', 'note__v', t),
-      );
+      const dt = h('dt', 'note__head');
+      const no = h('span', 'note__no', ROMAN[i]);
+      no.setAttribute('aria-hidden', 'true');
+      dt.append(no, h('span', 'label note__k', k), h('span', 'note__line'));
+      d.append(dt, h('dd', 'note__v', t));
       dl.appendChild(d);
     });
     c.appendChild(dl);

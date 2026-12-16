@@ -60,7 +60,7 @@ export function initRange(root = document.getElementById('range')) {
     const a = h('a', 'range__link');
     a.href = `/brands/${b.slug}.html`;
     a.dataset.brandLink = b.slug;
-    a.setAttribute('aria-label', `${b.name}, ${b.category}. Open the ${b.name} page.`);
+    a.setAttribute('aria-label', `${b.name}, ${b.category}${b.abv ? `, ${b.abv}%` : ''}. ${copy.cta}`); // F8: starts with the visible name
     const slot = h('div', 'range__bottle');
     slot.dataset.bottleSlot = b.slug;
     const cap = h('div', 'range__caption');
