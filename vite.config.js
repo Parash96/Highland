@@ -43,11 +43,11 @@ export default defineConfig({
   optimizeDeps: { entries: Object.values(PAGES) },
   server: {
     warmup: { clientFiles: ['src/main.js', 'src/brand.js'] },
-    watch: { ignored: [resolve(__dirname, '.worktrees') + '/**', '**/dist/**', '**/.firstmate/**', '**/.lavish/**', '**/assets/brand/**'] },
+    watch: { ignored: [resolve(import.meta.dirname, '.worktrees') + '/**', '**/dist/**', '**/.firstmate/**', '**/.lavish/**', '**/assets/brand/**'] },
   },
   build: {
     rollupOptions: {
-      input: Object.fromEntries(Object.entries(PAGES).map(([k, v]) => [k, r(v)])),
+      input: Object.fromEntries(Object.entries(PAGES).filter(([k]) => !k.startsWith('dev-')).map(([k, v]) => [k, r(v)])),
       output: {
         codeSplitting: {
           groups: [
