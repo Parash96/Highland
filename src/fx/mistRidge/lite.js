@@ -58,7 +58,13 @@ async function bakeCloud(seed) {
     img.data[k * 4 + 3] = Math.round(d * 235);
   }
   ctx.putImageData(img, 0, 0);
-  const url = c.toDataURL('image/png');
+  // soften: the finest octave reads as speckle once the strip is stretched across a phone
+  const soft = document.createElement('canvas');
+  soft.width = W; soft.height = H;
+  const sctx = soft.getContext('2d');
+  sctx.filter = 'blur(1.6px)';
+  for (const dx of [-W, 0, W]) sctx.drawImage(c, dx, 0); // wrap, so the tile still joins
+  const url = soft.toDataURL('image/png');
   cloudURLs.set(seed, url);
   return url;
 }
@@ -179,7 +185,7 @@ export function createLite(root, { still = false, particles = 400, lazy = false 
     });
     // the moon where the WebGL scene puts it (mistRidge.js resize): screen units from the centre, x stretched on tall screens
     const aspect = w / h;
-    const mx = Math.min(0.3 * aspect, 0.42) * (aspect < 1 ? 0.62 : 1), my = aspect < 1 ? 0.33 : 0.29;
+    const [mx, my] = aspect >= 1 ? [Math.min(0.3 * aspect, 0.42), 0.29] : [0.26 * aspect * Math.pow(1 / aspect, 0.6), 0.39]; // = moonAt() in mistRidge.js
     const px = Math.pow(Math.max(1, 1 / aspect), 0.6);
     root.style.setProperty('--mr-mx', `${(0.5 + mx / (aspect * px)) * 100}%`);
     root.style.setProperty('--mr-my', `${(0.5 - my) * 100}%`);

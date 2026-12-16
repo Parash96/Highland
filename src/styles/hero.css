@@ -154,3 +154,12 @@
 .pl__bottle { opacity: 0; transform-origin: 50% 50%; }
 .pl__b { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pl__b--open, .pl__b--pour { opacity: 0; }
+
+/* reduced motion: the pour's final frame as one still composition (word above, glass and bottle below) */
+.hero--still.hero--mist { align-content: start; padding-top: clamp(96px, 15vh, 150px); }
+.hero--still.hero--mist h1 { font-size: clamp(44px, 9vw, 150px); }
+.hero--still .hero__deva { font-size: clamp(22px, 2.6vw, 38px); }
+.hero--still .hero__line { margin-top: 10px; }
+.hero--still .hero__scroll { display: none; }
+.pl--still { transform: translateY(9vh) scale(0.84); transform-origin: 50% 82%; }
+.hero--still .container > .label:not(.hero__scroll) { display: none; }

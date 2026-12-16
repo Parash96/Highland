@@ -78,7 +78,9 @@ export function initHero(root = document.getElementById('hero')) {
     introduced = true;
     scene.reveal?.();
     root.classList.add('is-in');
-    if (still || !w) { root.classList.add('is-bottle'); return; }
+    if (!w) return;
+    // reduced motion: the final still. The bottle stands beside the glass, so the word keeps its typographic L.
+    if (still) return;
     const tl = gsap.timeline({ delay: 0.15 });
     tl.fromTo([w.segs[0], w.L, w.segs[1]], { yPercent: 118, rotate: 4 }, { yPercent: 0, rotate: 0, duration: 1.5, ease: 'expo.out', stagger: 0.06 }, 0)
       .fromTo(w.word, { letterSpacing: '0.12em' }, { letterSpacing: '0em', duration: 2.2, ease: 'expo.out', clearProps: 'letterSpacing' }, 0)
@@ -120,7 +122,7 @@ export function initHero(root = document.getElementById('hero')) {
     // the word settles above the glass, like the name over a serve
     const s = Math.min(portrait ? 0.62 : 0.4, (vw * (portrait ? 0.84 : 0.5)) / r.width);
     const cy = r.top - hr.top + r.height / 2;
-    const ty = (portrait ? 0.14 : 0.12) * vh + 18;
+    const ty = (portrait ? 0.17 : 0.12) * vh + 18;
     wordTarget = { y: ty - cy, s };
   }
 
