@@ -5,7 +5,8 @@ import { gsap, ScrollTrigger } from '../lib/smooth.js';
 import { reducedMotion } from '../lib/env.js';
 import { createStub } from '../lib/contract.js';
 import { since as copy, house } from '../data/copy.js';
-import { h, revealOnScroll, drawLine } from './util.js';
+import { mountScene } from '../fx/index.js';
+import { h, revealOnScroll, drawLine, lifecycle } from './util.js';
 
 const FINAL = '1993';
 
@@ -94,5 +95,15 @@ export function initSince(root = document.getElementById('since')) {
     drawLine(rule);
   }
 
-  return createStub({ dispose() {} });
+  // backdrop: a slow real loop behind the flap (poster only under reduced motion / lite)
+  const sceneHost = h('div', 'scene since__scene');
+  sceneHost.setAttribute('aria-hidden', 'true');
+  root.insertBefore(sceneHost, root.firstChild);
+  const scene = mountScene(sceneHost, 'video:since');
+  const live = lifecycle(root, [scene]);
+  ScrollTrigger.create({ trigger: root, start: 'top bottom', end: 'bottom top', onUpdate: (self) => scene.setProgress(self.progress) });
+  return createStub({
+    ready: scene.ready, resize() { scene.resize(); }, start() { live.start(); }, stop() { live.stop(); },
+    setProgress(p) { scene.setProgress(p); }, dispose() { live.dispose(); scene.dispose(); },
+  });
 }

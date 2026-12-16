@@ -12,10 +12,12 @@ import { snow } from './scenes/snow.js';
 import { ice } from './scenes/ice.js';
 import { honey } from './scenes/honey.js';
 import { forest } from './scenes/forest.js';
+import { videoScene, VIDEO_NAMES } from './video.js';
 
 export const SCENE_NAMES = [
   'mistRidge', 'embers', 'ridgeParallax', 'smokeCandle',
   'myth:dawn', 'myth:brass', 'myth:snow', 'myth:ice', 'myth:honey', 'myth:forest',
+  ...VIDEO_NAMES.map((n) => `video:${n}`),
 ];
 const PAINTERS = { embers, smokeCandle, 'myth:dawn': dawn, 'myth:brass': brass, 'myth:snow': snow, 'myth:ice': ice, 'myth:honey': honey, 'myth:forest': forest };
 const mistLoaders = import.meta.glob('./mistRidge*.js');
@@ -47,5 +49,6 @@ export function mountScene(el, name, opts = {}) {
   if (!SCENE_NAMES.includes(name)) { console.warn('mountScene: unknown scene', name); return createStub(); }
   if (name === 'mistRidge') return mountMist(el, opts);
   if (name === 'ridgeParallax') return ridgeParallax(el, opts);
+  if (name.startsWith('video:')) return videoScene(el, name.slice(6), { ...opts, mountFallback: mountScene });
   return canvasScene(el, name, PAINTERS[name], opts);
 }

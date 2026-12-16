@@ -15,6 +15,21 @@
 .scene[data-scene="myth:honey"] { background: linear-gradient(180deg, #0f0f10 0%, #1c1409 60%, #2d1f0b 100%); }
 .scene[data-scene="myth:forest"] { background: linear-gradient(180deg, #0f0f10 0%, #0d1f17 60%, #123222 100%); }
 
+/* ---- video scenes (fx/video.js): real graded loops, one shared grade, an ink scrim under the type ---- */
+.scene--video { background: var(--ink); isolation: isolate; }
+.scene--video .vs-media { position: absolute; inset: -4% 0; transform: translate3d(0, var(--vs-par, 0), 0); will-change: transform; }
+.scene--video .vs-poster, .scene--video .vs-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: var(--ink); }
+.scene--video .vs-video { opacity: 0; transition: opacity 1.4s cubic-bezier(.16, 1, .3, 1); }
+.scene--video.is-playing .vs-video { opacity: 1; }
+.scene--video[data-drift="on"] .vs-poster, .scene--video[data-drift="on"] .vs-video { animation: vs-kb 46s cubic-bezier(.45, 0, .55, 1) infinite alternate; transform-origin: 50% 55%; }
+.scene--video[data-tier="lite"] .vs-poster { filter: blur(1.5px); }
+.scene--video::after { background: linear-gradient(180deg, rgba(15,15,16,.62), rgba(15,15,16,.66)), radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(15,15,16,.6) 100%); }
+@keyframes vs-kb { from { transform: scale(1.04) translate3d(0, 0, 0); } to { transform: scale(1.13) translate3d(-1.4%, -1%, 0); } }
+@media (prefers-reduced-motion: reduce) { .scene--video .vs-poster, .scene--video .vs-video { animation: none !important; } .scene--video .vs-media { transform: none; } }
+/* Since and Contact now carry a backdrop of their own: fade it into the neighbouring sections */
+#since, #contact { isolation: isolate; }
+#since > .scene, #contact > .scene { z-index: -1; -webkit-mask-image: linear-gradient(180deg, transparent, #000 20%, #000 80%, transparent); mask-image: linear-gradient(180deg, transparent, #000 20%, #000 80%, transparent); }
+
 /* dev page */
 .sd-bar { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin: 24px 0; }
 .sd-group { display: flex; flex-wrap: wrap; gap: 6px; }

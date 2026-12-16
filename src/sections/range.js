@@ -96,7 +96,7 @@ export function initRange(root = document.getElementById('range')) {
 
   // ---------------- mount bottles + scene ----------------
   const handles = brands.map((b, i) => mountBottle(items[i].querySelector('[data-bottle-slot]'), b.slug, { interactive: true, quality: lite ? 'lite' : 'full' }));
-  const scene = mountScene(sceneHost, 'ridgeParallax');
+  const scene = mountScene(sceneHost, 'video:range');
   const live = lifecycle(root, [scene, ...handles]);
 
   // ---------------- focus + progress ----------------
