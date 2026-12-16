@@ -5,6 +5,7 @@
 .nav { transition: transform 0.6s var(--ease-out), background 0.4s var(--ease-out), backdrop-filter 0.4s; will-change: transform; }
 .nav.is-solid { background: linear-gradient(180deg, rgba(15, 15, 16, 0.94), rgba(15, 15, 16, 0.6) 70%, rgba(15, 15, 16, 0)); }
 .nav.is-hidden { transform: translateY(-110%); }
+.nav.is-hidden:focus-within { transform: none; } /* F11: keyboard focus always reveals the bar */
 .nav__links a[aria-current] { border-color: var(--gold); color: var(--gold-hi); }
 
 /* ---------------------------------------------------------------- shared */
@@ -26,6 +27,7 @@
 #house .lit--2 { font-style: italic; color: var(--gold-hi); font-size: clamp(26px, 3.4vw, 52px); margin-top: var(--s-1); }
 #house .lit--2 .split__word { color: var(--gold-hi); }
 .split__word { display: inline-block; will-change: opacity; }
+:root { --word-floor: 0.56; } /* unlit scroll-lit words (F3). Same value as WORD_FLOOR in lib/text.js; house.js should use it */
 .house__rest { padding-block: var(--s-5) var(--s-6); display: grid; gap: var(--s-3); }
 .house__body { max-width: 60ch; margin-left: auto; }
 .house__body p { font-size: clamp(18px, 1.7vw, 22px); color: var(--bone); font-weight: 300; line-height: 1.6; }
@@ -145,8 +147,8 @@
 
 .ritual__card[aria-pressed='true'] .ritual__inner, .ritual__card:focus-visible .ritual__inner { transform: rotateY(180deg); }
 @media (hover: hover) { .ritual__card:hover .ritual__inner { transform: rotateY(180deg); } .ritual__card:hover .ritual__face { border-color: var(--gold-hi); } }
-.ritual__card:focus-visible { outline: none; }
-.ritual__card:focus-visible .ritual__face { border-color: var(--gold-hi); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--gold-hi); }
+.ritual__card:focus-visible { outline: var(--focus); outline-offset: var(--focus-offset); }
+.ritual__card:focus-visible .ritual__face { border-color: var(--gold-hi); }
 .ritual__card:not(:hover) .ritual__front:hover .ritual__turn::before { width: 44px; }
 
 @media (max-width: 960px) { .rituals__list { grid-template-columns: repeat(2, 1fr); } }
@@ -230,3 +232,6 @@ html.hd-arriving::before { content: ''; position: fixed; inset: 0; z-index: 299;
   .wipe { display: none; }
   .form__status.is-done { animation: none; }
 }
+
+/* F2: the lazy sections reserve their final screen height until they are built, so late init does not shift the page */
+#range:not(.range--js) { min-height: 100svh; }

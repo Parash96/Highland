@@ -110,8 +110,23 @@ async function createStage(container) {
     e.preventDefault();
     console.warn('Bottle stage lost its WebGL context; showing the sprites.');
     const a = s.active;
+    const canvas = s.canvas;
     destroyStage();
     a?.goSprite();
+    // F14: promote the focused bottle again once the context is back (or after a short wait, in case
+    // dispose() already gave the old canvas up for good). At most 2 retries, so a flapping GPU cannot loop.
+    if (!a || ++restoreTries > 2) return;
+    let done = false;
+    const retry = () => {
+      if (done) return;
+      done = true;
+      canvas.removeEventListener('webglcontextrestored', retry);
+      if (a.disposed || stage || stagePromise) return;
+      a.noLive = false;
+      activate(a);
+    };
+    canvas.addEventListener('webglcontextrestored', retry);
+    setTimeout(retry, 3000);
   });
   return s;
 }
@@ -146,6 +161,7 @@ function destroyStage() {
 }
 
 let activeToken = 0;
+let restoreTries = 0;
 async function activate(mount) {
   const token = ++activeToken;
   const s = await ensureStage(mount.root);

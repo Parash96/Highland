@@ -9,6 +9,7 @@ import './styles/bottles.css';
 import './styles/scenes.css';
 
 import { initSmooth } from './lib/smooth.js';
+import { tierReady } from './lib/env.js';
 import { bySlug } from './data/brands.js';
 import { mountScene } from './fx/index.js';
 import { mountBottle } from './three/bottle.js';
@@ -30,7 +31,17 @@ if (brand) {
   const bottle = bottleHost ? mountBottle(bottleHost, slug, { interactive: true, turn: Math.PI * 2 }) : null;
   if (scene) modules.push(scene);
   if (bottle) modules.push(bottle);
-  modules.push(initBrandPage({ scene, bottle, brand }));
+  // F2b: the chapter choreography (and its pin) is built only once the tier is trustworthy, so a weak GPU that
+  // the first renderer probe downgrades to lite never gets a pinned 360 reveal.
+  let page = null;
+  modules.push({
+    ready: tierReady.then(() => { page = initBrandPage({ scene, bottle, brand }); return page.ready; }),
+    resize: () => page?.resize(),
+    start: () => page?.start(),
+    stop: () => page?.stop(),
+    setProgress: () => {},
+    dispose: () => page?.dispose(),
+  });
 } else if (slug) {
   console.warn('brand.js: unknown brand', slug);
 }
