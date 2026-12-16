@@ -43,13 +43,18 @@ export function createGlass(THREE, { tint = '#ffffff', opacity = 0.15, cold = fa
   return mat;
 }
 
+/** Highlander-only frost: satin glass rather than speckled mist (smaller roughness spread, softer beads, more depth). */
+export const HIGHLANDER_FROST = { roughness: 0.5, normalScale: 0.22, thickness: 1.1 };
+
 /** Condensation on/off: droplet normals plus a satin mist between the beads. */
 export function setCold(mat, cold, maps) {
   if (cold && maps) {
     mat.normalMap = maps.normalMap;
-    mat.normalScale.set(0.55, 0.55);
+    const f = mat.userData.frost;
+    mat.normalScale.set(f ? f.normalScale : 0.55, f ? f.normalScale : 0.55);
     mat.roughnessMap = maps.roughnessMap;
-    mat.roughness = 1; // the map carries the values
+    mat.roughness = f ? f.roughness : 1; // the map carries the values
+    if (f) mat.thickness = f.thickness;
   } else {
     mat.normalMap = null;
     mat.roughnessMap = null;

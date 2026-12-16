@@ -27,13 +27,13 @@ export const bottleProfiles = {
   },
   // square-shouldered decanter style, flat shoulder, short wide neck, gold cap (double cask)
   'gurkhas-guns': {
-    slug: 'gurkhas-guns', height: 3.0,
-    lathe: [[0, 0], [0.5, 0], [0.57, 0.05], [0.58, 0.14], [0.58, 1.75], [0.55, 1.88], [0.4, 1.96], [0.28, 2.0], [0.24, 2.1], [0.24, 2.5]],
-    neck: { radius: 0.24, y0: 2.1, y1: 2.5 },
-    cap: { color: '#B9893C', radius: 0.29, height: 0.5, kind: 'gold' },
+    slug: 'gurkhas-guns', height: 3.3,
+    lathe: [[0, 0], [0.52, 0], [0.6, 0.05], [0.62, 0.14], [0.62, 2.0], [0.6, 2.07], [0.45, 2.14], [0.3, 2.2], [0.21, 2.3], [0.2, 2.4], [0.2, 2.75]],
+    neck: { radius: 0.2, y0: 2.4, y1: 2.75 },
+    cap: { color: '#B9893C', radius: 0.27, height: 0.55, kind: 'gold' },
     glass: { tint: '#F0D090', opacity: 0.2 },
     liquid: { color: '#C8782E', level: 0.78 },
-    label: { y0: 0.5, y1: 1.5, arc: 3.2 },
+    label: { y0: 0.6, y1: 1.7, arc: 3.2 },
   },
   // wide, heavy-bottomed clear bottle, rounded shoulder, wooden stopper (clear vodka)
   yeti: {
@@ -57,13 +57,13 @@ export const bottleProfiles = {
   },
   // tall slim, high tapered shoulders, long neck, black cap (deluxe blend)
   virgin: {
-    slug: 'virgin', height: 3.0,
-    lathe: [[0, 0], [0.38, 0], [0.42, 0.05], [0.43, 0.2], [0.43, 1.5], [0.4, 1.8], [0.28, 2.1], [0.2, 2.25], [0.18, 2.35], [0.18, 2.62]],
-    neck: { radius: 0.18, y0: 2.25, y1: 2.62 },
-    cap: { color: '#17171a', radius: 0.22, height: 0.38, kind: 'black' },
+    slug: 'virgin', height: 3.2,
+    lathe: [[0, 0], [0.36, 0], [0.4, 0.05], [0.41, 0.2], [0.41, 1.85], [0.39, 2.0], [0.3, 2.2], [0.2, 2.38], [0.18, 2.48], [0.18, 2.78]],
+    neck: { radius: 0.18, y0: 2.48, y1: 2.78 },
+    cap: { color: '#17171a', radius: 0.22, height: 0.4, kind: 'black' },
     glass: { tint: '#F0D070', opacity: 0.2 },
     liquid: { color: '#D09030', level: 0.76 },
-    label: { y0: 0.7, y1: 1.5, arc: 3.0 },
+    label: { y0: 0.8, y1: 1.7, arc: 3.0 },
   },
   // assumed classic round bottle in dark green glass (no reference crop yet)
   challenger: {
