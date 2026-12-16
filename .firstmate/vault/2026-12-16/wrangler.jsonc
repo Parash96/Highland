@@ -1,0 +1,14 @@
+// Cloudflare Workers config: static assets only (no Worker script). Do NOT deploy without the captain's word.
+// Deploy (when approved): npm run deploy
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "highland-distillery",
+  "compatibility_date": "2026-12-16",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "workers_dev": true,
+  "preview_urls": true
+}

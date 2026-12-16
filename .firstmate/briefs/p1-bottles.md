@@ -2,7 +2,7 @@
 ## Captain's intent
 Animation on the products. The bottles must look premium and real, never like CGI toys.
 ## Spec
-Owns: `src/three/bottle.js`, `src/three/labelTexture.js`, `src/three/materials/**`, `src/styles/bottles.css`, `dev/bottles.html` content (P0 created the entry), `public/bottles/**` (lite sprites).
+Owns: `src/three/bottle.js`, `src/three/labelTexture.js`, `src/three/materials/**`, `src/styles/bottles.css`, `src/dev/bottles.js` (dev/bottles.html is frozen), `public/bottles/**` (lite sprites).
 1. **`mountBottle(el, slug, {interactive, quality})`, full tier.** A LatheGeometry bottle from `bottleProfiles.js`:
    - glass: MeshPhysicalMaterial with transmission, thickness, IOR 1.5 and roughness ~0.05, lit by a generated studio env map (RoomEnvironment + PMREM)
    - an inner liquid mesh in the brand's liquid colour (amber whiskies, clear vodkas with a faint blue)

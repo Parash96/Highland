@@ -24,7 +24,7 @@ Owns: `src/sections/{house,range,rituals,since,contact,transition}.js`, `src/sty
 ## Definition of done
 Screenshots of each section at 1440 and 375, including the Range mid-scroll and a flipped card. Keyboard pass: tab through the Range fallback, the cards and the form, and report it. No more than 2 pinned sections.
 ## Assistant's advice / changes
-- Also owns `src/sections/nav.js`. Check where the P0 report says transition and nav are imported from, and use those paths. Build the transition overlay from JS.
+- Also owns `src/sections/nav.js` (stub already wired into main.js and brand.js). Check where the P0 report says transition and nav are imported from, and use those paths. Build the transition overlay from JS.
 - Range: call `setActive(true/false)` on the focused bottle handle. On mobile, use animated 2.5D sprites (the lite tier from mountBottle); fall back to a plain vertical list only under reduced motion. Keyboard users get the list via a "View as list" toggle or by focusing slots in order.
 - Backdrops follow the captain's R3: The House calls `mountScene(bg,'embers')`, Rituals calls `mountScene(bg,'smokeCandle')`, the Range uses `ridgeParallax`. Since and Contact stay still.
 - Rituals cards: `<button aria-pressed>`, flip on tap, click and Enter, with both faces in the DOM.

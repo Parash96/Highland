@@ -2,7 +2,7 @@
 ## Captain's intent
 Animation on the backgrounds: attractive but classy.
 ## Spec
-Owns: `src/fx/**` except `mistRidge*`, `src/styles/scenes.css`, `dev/scenes.html` content, and `src/art/emblems/**` (new).
+Owns: `src/fx/**` except `mistRidge*`, `src/styles/scenes.css`, `src/dev/scenes.js` (dev/scenes.html is frozen), and `src/art/emblems/**` (new).
 1. **Scenes** via `mountScene(el, name)`:
    - `embers`: sparse rising sparks, canvas 2D, ≤ 300 sparks, used for Rituals
    - `ridgeParallax`: 4 SVG ridge layers driven by progress, used for the Range backdrop

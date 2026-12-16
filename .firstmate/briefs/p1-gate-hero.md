@@ -2,7 +2,7 @@
 ## Captain's intent
 Use an "Are you 18+?" page like Santioni's age gate, merged with a designed loader. The first ten seconds must be stunning and classy.
 ## Spec
-Owns: `src/gate/**`, `src/styles/gate.css`, `src/styles/hero.css`, `src/fx/mistRidge.js` (+ any `src/fx/mistRidge/*` and `src/fx/shaders/mist*`), and a new `src/sections/hero.js` (ask for the main.js wiring in the report).
+Owns: `src/gate/**`, `src/styles/gate.css`, `src/styles/hero.css`, `src/fx/mistRidge.js` (+ any `src/fx/mistRidge/*` and `src/fx/shaders/mist*`), `src/gate/hero.js` (P0 already wires initHero into main.js). The gate markup already exists in index.html (#gate, hidden), so enhance it from JS rather than rebuilding it.
 1. **House emblem.** Our own fine-line SVG: two peaks inside a sun/moon ring with laurel hints, brass stroke, drawn in with stroke-dashoffset while loading. It must be distinct from the HD logo. The real HD logo sits small above the question, unaltered.
 2. **Age gate.** A modal dialog: focus trap, `aria-modal`, Esc does nothing. "Are you 18 or older?" with के तपाईं १८ वर्ष पुग्नुभयो? beneath in Tiro Devanagari, and buttons "Yes, I am" / "No". "Yes" is stored in localStorage for 30 days; on a return visit, play only a 1.2s emblem flourish. "No" shows a polite exit card: "Come back when you're 18. Highland will keep." plus the responsible-drinking line. Without JS, the page simply shows (the gate is JS-only).
 3. **Gate to hero.** On "Yes", the emblem's ring scales and opens (clip-path circle) onto the hero.
