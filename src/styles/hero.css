@@ -1,1 +1,89 @@
-/* styles/hero.css: owned by its module crewmate (see ARCHITECTURE.md). Already imported by main.js and brand.js. */
+/* styles/hero.css: the night-ridge hero (P1-gate-hero). */
+.hero.hero--mist { align-content: center; justify-items: center; text-align: center; padding: 120px 0 clamp(96px, 14vh, 140px); background: var(--ink); }
+.hero--mist > .container { justify-items: center; gap: 0; }
+.hero--mist [data-hero-scene] { will-change: transform; }
+
+.hero--mist > .container > .label:not(.hero__scroll) { color: var(--bone-dim); letter-spacing: 0.32em; margin-bottom: clamp(16px, 2.6vh, 28px); }
+
+.hero--mist h1 {
+  font-family: var(--font-display); font-style: italic; font-weight: 400; text-transform: uppercase;
+  font-size: clamp(54px, 15.2vw, 270px); line-height: 0.86; letter-spacing: 0.02em; color: var(--bone);
+  text-shadow: 0 2px 40px rgb(15 15 16 / 0.35);
+  word-break: normal; white-space: nowrap;
+}
+/* slam lines: clip the rise, with room for the italic overhang */
+.hero--mist h1 > span { display: block; overflow: hidden; padding: 0.04em 0.14em 0.1em; margin: -0.04em -0.14em -0.1em; }
+.hero--mist h1 > span > i { display: inline-block; font-style: italic; will-change: transform; }
+
+.hero--mist .hero__deva {
+  margin-top: clamp(10px, 1.6vh, 18px); font-size: clamp(26px, 3.6vw, 52px); line-height: 1.2; color: var(--gold-hi);
+  text-shadow: 0 0 18px rgb(179 149 98 / 0.55), 0 0 54px rgb(179 149 98 / 0.3);
+}
+.hero--mist .hero__line { margin-top: clamp(18px, 3vh, 30px); max-width: 30ch; color: var(--bone); font-size: clamp(17px, 1.7vw, 22px); font-weight: 300; letter-spacing: 0.01em; }
+
+.hero--mist::after {
+  content: ''; position: absolute; inset: auto 0 0 0; height: 34vh; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, transparent, var(--ink) 92%);
+}
+.hero--mist .hero__scroll {
+  position: absolute; z-index: 1; left: 50%; bottom: clamp(24px, 4vh, 40px); transform: translateX(-50%);
+  display: grid; justify-items: center; gap: 12px; color: var(--bone-dim); margin: 0;
+}
+.hero__cue { position: relative; width: 1px; height: 44px; overflow: hidden; background: rgb(237 232 223 / 0.14); }
+.hero__cue::after {
+  content: ''; position: absolute; left: 0; top: 0; width: 1px; height: 40%; background: var(--gold-hi);
+  animation: hero-cue 2.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes hero-cue { from { transform: translateY(-100%); } to { transform: translateY(260%); } }
+
+/* ---------- mistRidge scene ---------- */
+.mr { position: absolute; inset: 0; overflow: hidden; background: var(--ink); opacity: 0; transition: opacity 2.4s var(--ease-out); }
+.mr.is-revealed { opacity: 1; }
+.mr > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mr .mr-gl { z-index: 10; opacity: 0; transition: opacity 1.4s var(--ease-out); }
+.mr.has-gl .mr-gl { opacity: 1; }
+.mr.has-gl > :not(.mr-gl) { visibility: hidden; transition: visibility 0s 1.4s; }
+
+.mr-sky { background: linear-gradient(180deg, #0a0b0d 0%, #0e1013 38%, #1a2229 62%, #1b232b 100%); }
+.mr-moon {
+  background:
+    radial-gradient(circle at 78% 21%, rgb(205 202 192 / 0.5) 0 0.7vmin, transparent 0.85vmin),
+    radial-gradient(circle at 78% 21%, rgb(158 168 184 / 0.16), transparent 26vmax);
+}
+.mr-stars--twinkle { animation: mr-twinkle 6s ease-in-out infinite alternate; }
+@keyframes mr-twinkle { from { opacity: 0.35; } to { opacity: 1; } }
+.mr-layer { overflow: visible; will-change: transform; }
+
+.mr-bank { overflow: hidden; opacity: 1; will-change: transform, opacity; }
+.mr-bank > i {
+  position: absolute; left: 0; top: var(--mr-top); width: 200%; height: 26%;
+  background: var(--mr-mist) repeat-x 0 0 / 50% 100%; opacity: var(--mr-a);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 35%, #000 70%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 35%, #000 70%, transparent);
+  animation: mr-drift var(--mr-dur, 200s) linear infinite;
+}
+.mr-bank--3 > i { height: 40%; }
+@keyframes mr-drift { to { transform: translateX(-50%); } }
+.mr-grain {
+  inset: -60px; width: calc(100% + 120px); height: calc(100% + 120px); opacity: 0.05; mix-blend-mode: screen;
+  background: var(--mr-grain) repeat; animation: mr-grain 0.9s steps(5) infinite;
+}
+@keyframes mr-grain { 0% { transform: translate(0, 0); } 25% { transform: translate(-30px, 18px); } 50% { transform: translate(22px, -26px); } 75% { transform: translate(-14px, -32px); } }
+.mr::after {
+  content: ''; position: absolute; inset: 0; z-index: 11; pointer-events: none;
+  background: linear-gradient(180deg, transparent 72%, var(--ink) 100%), radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(10 10 11 / 0.55));
+}
+
+.mr.is-paused *, .mr.is-still *, .mr.has-gl * { animation-play-state: paused; }
+.mr.is-still * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .hero__cue::after { animation: none; transform: translateY(80%); }
+  .mr { transition: none; }
+}
+
+@media (max-width: 520px) {
+  .hero--mist h1 { font-size: clamp(48px, 15vw, 80px); }
+  .mr-moon { background:
+    radial-gradient(circle at 76% 22%, rgb(205 202 192 / 0.5) 0 1vmin, transparent 1.2vmin),
+    radial-gradient(circle at 76% 22%, rgb(158 168 184 / 0.16), transparent 40vmax); }
+}
