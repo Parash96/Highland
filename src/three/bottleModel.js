@@ -7,7 +7,7 @@
 import { bottleProfiles } from './bottleProfiles.js';
 import { bySlug } from '../data/brands.js';
 import { drawLabel, drawCollar, drawBackLabel } from './labelTexture.js';
-import { createGlass } from './materials/glass.js';
+import { createGlass, HIGHLANDER_FROST } from './materials/glass.js';
 import { createLiquid, createMeniscus } from './materials/liquid.js';
 import { createClosure } from './materials/closure.js';
 import { radialTexture } from './materials/maps.js';
@@ -16,10 +16,10 @@ import { radialTexture } from './materials/maps.js';
 // section eases back to a round neck. slim narrows the body (not the neck) toward the reference proportions. labelArc overrides the profile's wrap angle for flat-faced bottles.
 export const SHAPES = {
   bandipur: { n: 2, depth: 1, foil: { from: -0.1 } },
-  'gurkhas-guns': { n: 9, depth: 0.72, slim: 0.86, roundFrom: 1.86, roundTo: 2.08, labelArc: 1.55 },
+  'gurkhas-guns': { n: 9, depth: 0.72, roundFrom: 2.07, roundTo: 2.3, labelArc: 1.55 },
   yeti: { n: 2, depth: 1, lip: 0.05 },
   highlander: { n: 6, depth: 0.58, roundFrom: 2.05, roundTo: 2.34, labelArc: 1.5, collar: { y0: 2.37, y1: 2.55 } },
-  virgin: { n: 3.4, depth: 0.82, slim: 0.8, roundFrom: 1.9, roundTo: 2.22, labelArc: 1.85, foil: { from: -0.12 } },
+  virgin: { n: 3.4, depth: 0.82, roundFrom: 2.0, roundTo: 2.42, labelArc: 1.85, foil: { from: -0.12 } },
   challenger: { n: 2, depth: 1, collar: { y0: 2.33, y1: 2.46 } },
 };
 
@@ -167,6 +167,7 @@ export async function buildBottle(THREE, slug, shared, { cold = isClearSpirit(sl
 
   // glass
   const glassMat = keep(createGlass(THREE, { tint: profile.glass.tint, opacity: clear ? 0.16 : profile.glass.opacity, cold, condensation: shared.condensation }));
+  if (slug === 'highlander') glassMat.userData.frost = HIGHLANDER_FROST; // Highlander only; the shared glass is untouched
   const glass = new THREE.Mesh(keep(shell(THREE, pts, shape, { segs: 160, vMax: H })), glassMat);
   glass.renderOrder = 2;
   group.add(glass);
