@@ -6,36 +6,19 @@
 //   reduced  the lite layers as one still frame, nothing moves
 // The lite layers are always built first: they are the poster under the WebGL canvas, the fallback
 // if WebGL is unavailable or its context is lost, and the still frame for reduced motion.
-import { perfTier, reducedMotion, quality, tierReady, yieldFrame } from '../lib/env.js';
+import { perfTier, reducedMotion, quality, tierReady } from '../lib/env.js';
+import { bakeFbm } from './mistRidge/noise.js';
 import { acquireRenderer, canUseWebGL } from '../three/renderer.js';
 import { createLite } from './mistRidge/lite.js';
 import { mistVert, mistFrag, compFrag } from './shaders/mistRidge.glsl.js';
 
 export const PUSH = 1.42; // camera travel at progress 1 (world units; the nearest ridge sits at 1.55)
 
-/** Tileable 5-octave value-noise fbm (lattice period 8), baked in slices so it never blocks a frame. */
-async function bakeFbm(THREE, size = 256) {
-  const PERIOD = 8;
-  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+/** The mist's fbm texture (5 octaves, lattice period 8, tileable), baked in slices. */
+async function fbmTexture(THREE, size = 256) {
+  const v = await bakeFbm(size, size, 8, 8);
   const data = new Uint8Array(size * size * 4);
-  for (let j = 0; j < size; j++) {
-    for (let i = 0; i < size; i++) {
-      let v = 0, a = 0.5;
-      for (let o = 0; o < 5; o++) {
-        const per = PERIOD << o;
-        const x = (i / size) * per, y = (j / size) * per;
-        const xi = Math.floor(x), yi = Math.floor(y);
-        let fx = x - xi, fy = y - yi;
-        fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-        const h = (dx, dy) => hash(((xi + dx) % per) + o * 57, ((yi + dy) % per) + o * 113);
-        v += a * ((h(0, 0) * (1 - fx) + h(1, 0) * fx) * (1 - fy) + (h(0, 1) * (1 - fx) + h(1, 1) * fx) * fy);
-        a *= 0.5;
-      }
-      const k = (j * size + i) * 4;
-      data[k] = data[k + 1] = data[k + 2] = Math.round(v * 255); data[k + 3] = 255;
-    }
-    if ((j & 31) === 31) await yieldFrame();
-  }
+  for (let k = 0; k < v.length; k++) { const c = Math.round(v[k] * 255); data[k * 4] = data[k * 4 + 1] = data[k * 4 + 2] = c; data[k * 4 + 3] = 255; }
   const tex = new THREE.DataTexture(data, size, size);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.magFilter = tex.minFilter = THREE.LinearFilter;
@@ -49,7 +32,7 @@ async function createGL(host, root) {
   const { THREE, renderer, canvas } = h;
   canvas.classList.add('mr-gl');
   renderer.setClearColor(0x0f0f10, 1);
-  const noise = await bakeFbm(THREE);
+  const noise = await fbmTexture(THREE);
 
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const quad = new THREE.PlaneGeometry(2, 2);
@@ -120,7 +103,8 @@ export function mountMistRidge(el, opts = {}) {
   el.appendChild(root);
 
   const still = reducedMotion || perfTier === 'reduced';
-  const lite = createLite(root, { still, particles: quality.particles || 400 });
+  // on the full tier the layered scene is only a poster: its textures wait until it is really needed
+const lite = createLite(root, { still, particles: quality.particles || 400, lazy: canUseWebGL() && !still });
   lite.setRunning(false);
   if (still) root.classList.add('is-revealed');
 
@@ -175,6 +159,7 @@ export function mountMistRidge(el, opts = {}) {
     raf = 0;
     try { g.dispose(); } catch { /* context already gone */ }
     root.classList.remove('has-gl');
+    lite.bake();
     opts.onFallback?.();
     sync();
   }
@@ -189,7 +174,7 @@ export function mountMistRidge(el, opts = {}) {
       console.warn('mistRidge: WebGL path failed, using the layered scene:', err);
       gl = null;
     }
-    if (!gl) return;
+    if (!gl) { lite.bake(); return; }
     if (disposed) { gl.dispose(); gl = null; return; }
     gl.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fallBack(); });
     gl.shared.uCam.value = camNow;

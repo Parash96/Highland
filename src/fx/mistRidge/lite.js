@@ -4,38 +4,25 @@
 // The camera push is a per-layer scale about the vanishing point, mirroring the WebGL projection.
 import { LAYERS, BANKS, VP } from '../shaders/mistRidge.glsl.js';
 import { layerPath } from './ridges.js';
+import { bakeFbm } from './noise.js';
 
 const COLORS = ['#3c4650', '#29313a', '#1d2329', '#14181c', '#0d0f11'];
 const MIST_ALPHA = [0.5, 0.55, 0.55, 0.32];
 
 let mistURL = null;
 /** A horizontally tileable fbm strip (5 octaves of value noise), baked once per page. */
-function bakeMist() {
+async function bakeMist() {
   if (mistURL) return mistURL;
-  const W = 256, H = 64, PER = 8;
+  const W = 256, H = 64;
+  const v = await bakeFbm(W, H, 8, 4, { tileY: false, rowsPerSlice: 16 });
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d');
   const img = ctx.createImageData(W, H);
-  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-  for (let j = 0; j < H; j++) {
-    for (let i = 0; i < W; i++) {
-      let v = 0, a = 0.5;
-      for (let o = 0; o < 5; o++) {
-        const perX = PER << o;
-        const x = (i / W) * perX, y = (j / H) * (PER / 2 << o);
-        const xi = Math.floor(x), yi = Math.floor(y);
-        let fx = x - xi, fy = y - yi;
-        fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-        const h = (dx, dy) => hash(((xi + dx) % perX) + o * 57, yi + dy + o * 113);
-        v += a * ((h(0, 0) * (1 - fx) + h(1, 0) * fx) * (1 - fy) + (h(0, 1) * (1 - fx) + h(1, 1) * fx) * fy);
-        a *= 0.5;
-      }
-      const t = Math.min(1, Math.max(0, (v - 0.32) / 0.46));
-      const k = (j * W + i) * 4;
-      img.data[k] = 140; img.data[k + 1] = 152; img.data[k + 2] = 164;
-      img.data[k + 3] = Math.round(t * t * (3 - 2 * t) * 255);
-    }
+  for (let k = 0; k < v.length; k++) {
+    const t = Math.min(1, Math.max(0, (v[k] - 0.32) / 0.46));
+    img.data[k * 4] = 140; img.data[k * 4 + 1] = 152; img.data[k * 4 + 2] = 164;
+    img.data[k * 4 + 3] = Math.round(t * t * (3 - 2 * t) * 255);
   }
   ctx.putImageData(img, 0, 0);
   mistURL = c.toDataURL('image/png');
@@ -84,12 +71,13 @@ function drawStars(canvas, w, h, { count, seed }) {
  * @param {HTMLElement} root
  * @param {{ still?: boolean, particles?: number }} opts
  */
-export function createLite(root, { still = false, particles = 400 } = {}) {
+export function createLite(root, { still = false, particles = 400, lazy = false } = {}) {
   root.classList.add('mr-lite');
   if (still) root.classList.add('is-still');
-  const mist = bakeMist();
-  root.style.setProperty('--mr-mist', `url(${mist})`);
-  root.style.setProperty('--mr-grain', `url(${bakeGrain()})`);
+  // textures and stars are baked after first paint, one per task, so mounting never blocks a frame
+  let alive = true;
+  let baked = !lazy; // lazy: the WebGL scene is expected, so bake only if it never arrives
+  const later = (fn) => setTimeout(() => { if (alive && baked) fn(); }, 0);
 
   const sky = document.createElement('div');
   sky.className = 'mr-sky';
@@ -149,8 +137,8 @@ export function createLite(root, { still = false, particles = 400 } = {}) {
       if (rim) rim.setAttribute('d', d.replace(/^M0 [\d.]+L/, 'M').replace(/L[\d.]+ [\d.]+Z$/, ''));
     });
     const n = Math.min(1500, particles);
-    drawStars(starsA, w, h, { count: Math.round(n * 0.7), seed: 7 });
-    drawStars(starsB, w, h, { count: Math.round(n * 0.3), seed: 131 });
+    later(() => drawStars(starsA, w, h, { count: Math.round(n * 0.7), seed: 7 }));
+    later(() => drawStars(starsB, w, h, { count: Math.round(n * 0.3), seed: 131 }));
   }
 
   /** cam: the same push as the WebGL uniform (0 at rest). */
@@ -172,10 +160,17 @@ export function createLite(root, { still = false, particles = 400 } = {}) {
   }
 
   resize();
+  const bakeAll = () => {
+    later(() => bakeMist().then((u) => alive && root.style.setProperty('--mr-mist', `url(${u})`)));
+    later(() => root.style.setProperty('--mr-grain', `url(${bakeGrain()})`));
+  };
+  if (baked) bakeAll();
   return {
     resize,
     setCam,
+    /** bake textures and stars now (the WebGL scene is not coming) */
+    bake() { if (baked) return; baked = true; size = [0, 0]; resize(); bakeAll(); },
     setRunning(on) { root.classList.toggle('is-paused', !on); },
-    dispose() { root.replaceChildren(); root.classList.remove('mr-lite', 'is-still', 'is-paused'); },
+    dispose() { alive = false; root.replaceChildren(); root.classList.remove('mr-lite', 'is-still', 'is-paused'); },
   };
 }
