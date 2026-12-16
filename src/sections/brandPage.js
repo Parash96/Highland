@@ -61,6 +61,7 @@ export function initBrandPage({ scene, bottle, brand } = {}) {
   const triggers = [];
   const tweens = [];
   let started = false;
+  let wordsIO = null;
 
   document.body.style.setProperty('--tint', brand.tint);
   document.body.classList.toggle('tint-display', BIG_TINT_OK.has(slug));
@@ -220,7 +221,7 @@ export function initBrandPage({ scene, bottle, brand } = {}) {
       scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.6 },
     }));
     tweens.push(gsap.to(nameBlock, {
-      y: () => window.innerHeight * 0.05, opacity: 0.35, ease: 'none',
+      y: () => window.innerHeight * 0.05, opacity: 0.75, ease: 'none', // opacity stays readable (>= 4.5:1) as it scrolls away
       scrollTrigger: { trigger: hero, start: 'center top', end: 'bottom top', scrub: 0.6 },
     }));
     if (cfg.emblem === 'behind' || cfg.emblem === 'corner') {
@@ -255,7 +256,13 @@ export function initBrandPage({ scene, bottle, brand } = {}) {
     });
     c.append(head, para, facts);
     if (motion) {
-      scrubWords(para, { start: 'top 82%', end: 'bottom 52%', lift: true });
+      // per-word spans are only made when the paragraph is within 1.5 screens (not at load)
+      wordsIO = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting && e.boundingClientRect.top >= 0) return;
+        wordsIO.disconnect();
+        scrubWords(para, { start: 'top 82%', end: 'bottom 52%', lift: true });
+      }, { rootMargin: '150% 0px' });
+      wordsIO.observe(para);
       revealOnScroll([...facts.children], { start: 'top 92%', y: 24, stagger: 0.12 });
       drawLine(head.querySelector('.story__rule'));
       facts.querySelectorAll('.fact__line').forEach((l) => drawLine(l, { start: 'top 96%' }));
@@ -421,6 +428,7 @@ export function initBrandPage({ scene, bottle, brand } = {}) {
     setProgress() {},
     dispose() {
       clearTimeout(failsafe);
+      wordsIO?.disconnect();
       triggers.forEach((t) => t.kill());
       tweens.forEach((t) => t.kill());
       entrance.kill();
