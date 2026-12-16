@@ -90,10 +90,25 @@
 
 .mr-sky { background: linear-gradient(180deg, #0a0b0d 0%, #0e1013 38%, #1a2229 62%, #1b232b 100%); }
 .mr-moon {
+  --r: var(--mr-mr, 3.9vh);
   background:
-    radial-gradient(circle at 78% 21%, rgb(205 202 192 / 0.5) 0 0.7vmin, transparent 0.85vmin),
-    radial-gradient(circle at 78% 21%, rgb(158 168 184 / 0.16), transparent 26vmax);
+    radial-gradient(circle at var(--mr-mx, 76%) var(--mr-my, 21%), #ecebe4 0 calc(var(--r) * 0.86), #d8d6cc calc(var(--r) * 0.97), transparent var(--r)),
+    radial-gradient(circle at var(--mr-mx, 76%) var(--mr-my, 21%), rgb(160 170 186 / 0.22), transparent calc(var(--r) * 3)),
+    radial-gradient(circle at var(--mr-mx, 76%) var(--mr-my, 21%), rgb(150 162 180 / 0.12), transparent 34vmax);
 }
+.mr-moon::after { /* the moon's seas: two soft shadows on the disc */
+  content: ''; position: absolute; left: var(--mr-mx, 76%); top: var(--mr-my, 21%); width: calc(var(--mr-mr, 3.9vh) * 2); height: calc(var(--mr-mr, 3.9vh) * 2);
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle at 36% 40%, rgb(120 120 112 / 0.28), transparent 30%), radial-gradient(circle at 62% 62%, rgb(120 120 112 / 0.22), transparent 26%), radial-gradient(circle at 60% 30%, rgb(120 120 112 / 0.16), transparent 18%);
+}
+.mr-cloud { overflow: hidden; }
+.mr-cloud > i {
+  position: absolute; left: 0; width: 200%; background: var(--mr-cloud) repeat-x 0 0 / 50% 100%;
+  animation: mr-drift var(--mr-cdur, 240s) linear infinite;
+}
+.mr-cloud--0 > i { top: 6%; height: 24%; opacity: 0.85; --mr-cdur: 260s; }
+.mr-cloud--1 > i { top: 16%; height: 20%; opacity: 0.8; --mr-cdur: 170s; animation-delay: -60s; }
+.mr-cloud--2 > i { top: 27%; height: 15%; opacity: 0.7; --mr-cdur: 115s; animation-delay: -30s; }
 .mr-stars--twinkle { animation: mr-twinkle 6s ease-in-out infinite alternate; }
 @keyframes mr-twinkle { from { opacity: 0.35; } to { opacity: 1; } }
 .mr-layer { overflow: visible; will-change: transform; }
@@ -127,7 +142,15 @@
 
 @media (max-width: 520px) {
   .hero--mist h1 { font-size: clamp(48px, 15vw, 80px); }
-  .mr-moon { background:
-    radial-gradient(circle at 76% 22%, rgb(205 202 192 / 0.5) 0 1vmin, transparent 1.2vmin),
-    radial-gradient(circle at 76% 22%, rgb(158 168 184 / 0.16), transparent 40vmax); }
 }
+
+/* ---------- the pour (lite DOM tier and the reduced-motion still; the full tier draws into the mist canvas) ---------- */
+.hero--pour::after { display: none; } /* the scene fades to ink itself; this band would dim the glass */
+.hero--pour .mr::after { background: linear-gradient(180deg, transparent 84%, var(--ink) 100%), radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(10 10 11 / 0.5)); }
+.pl { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.pl > * { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.pl__glass { opacity: 0; }
+.pl__stream { width: 100%; height: 100%; opacity: 0; }
+.pl__bottle { opacity: 0; transform-origin: 50% 50%; }
+.pl__b { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pl__b--open, .pl__b--pour { opacity: 0; }

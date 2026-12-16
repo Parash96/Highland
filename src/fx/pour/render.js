@@ -95,6 +95,8 @@ export async function setupPourRender() {
     // no condensation in the frames: its speckle doubles the file size and reads as dirt at phone size
     const gm = s.parts.glass.glassMat;
     gm.normalMap = null; gm.roughnessMap = null; gm.roughness = 0.05; gm.needsUpdate = true;
+    s.parts.floor.shadow.scale.set(1.15, 1, 0.75); // keep the contact shadow inside the frame
+    s.parts.floor.pool.visible = false; // the light pool reaches past the frame
     const frames = [];
     for (let i = 0; i < n; i++) {
       const p = P_HIT - 0.01 + ((0.9 - (P_HIT - 0.01)) * i) / (n - 1);

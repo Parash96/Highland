@@ -29,6 +29,40 @@ async function bakeMist() {
   return mistURL;
 }
 
+const cloudURLs = new Map();
+/** A horizontally tileable cloud strip: fbm cut by a soft band, lit silver along its upper edges. */
+async function bakeCloud(seed) {
+  if (cloudURLs.has(seed)) return cloudURLs.get(seed);
+  const W = 384, H = 96;
+  const v = await bakeFbm(W, H, 6 + seed, 3, { tileY: false, rowsPerSlice: 16 });
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(W, H);
+  const dens = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) {
+    const t = y / (H - 1);
+    const band = Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.08) / 0.84))) ** 0.8;
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      const d = Math.min(1, Math.max(0, (v[k] * (0.6 + 0.4 * band) + band * 0.14 - 0.36) / 0.3));
+      dens[k] = d * d * (3 - 2 * d) * band;
+    }
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = y * W + x;
+    const d = dens[k];
+    const above = y > 3 ? dens[k - 3 * W] : 0;
+    const lit = Math.max(0, Math.min(1, (d - above) * 2.4));
+    img.data[k * 4] = 26 + lit * 130; img.data[k * 4 + 1] = 29 + lit * 136; img.data[k * 4 + 2] = 35 + lit * 145;
+    img.data[k * 4 + 3] = Math.round(d * 235);
+  }
+  ctx.putImageData(img, 0, 0);
+  const url = c.toDataURL('image/png');
+  cloudURLs.set(seed, url);
+  return url;
+}
+
 let grainURL = null;
 function bakeGrain() {
   if (grainURL) return grainURL;
@@ -87,7 +121,14 @@ export function createLite(root, { still = false, particles = 400, lazy = false 
   starsB.className = 'mr-stars mr-stars--twinkle';
   const moon = document.createElement('div');
   moon.className = 'mr-moon';
-  root.append(sky, starsA, starsB, moon);
+  // three cloud banks drift across the sky at their own speeds, passing in front of the moon
+  const clouds = [0, 1, 2].map((i) => {
+    const c = document.createElement('div');
+    c.className = `mr-cloud mr-cloud--${i}`;
+    c.innerHTML = '<i></i>';
+    return c;
+  });
+  root.append(sky, starsA, starsB, moon, ...clouds);
 
   const layers = LAYERS.map((L, i) => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -136,6 +177,13 @@ export function createLite(root, { still = false, particles = 400, lazy = false 
       path.setAttribute('d', d);
       if (rim) rim.setAttribute('d', d.replace(/^M0 [\d.]+L/, 'M').replace(/L[\d.]+ [\d.]+Z$/, ''));
     });
+    // the moon where the WebGL scene puts it (mistRidge.js resize): screen units from the centre, x stretched on tall screens
+    const aspect = w / h;
+    const mx = Math.min(0.3 * aspect, 0.42) * (aspect < 1 ? 0.62 : 1), my = aspect < 1 ? 0.33 : 0.29;
+    const px = Math.pow(Math.max(1, 1 / aspect), 0.6);
+    root.style.setProperty('--mr-mx', `${(0.5 + mx / (aspect * px)) * 100}%`);
+    root.style.setProperty('--mr-my', `${(0.5 - my) * 100}%`);
+    root.style.setProperty('--mr-mr', `${(0.039 * h).toFixed(1)}px`);
     const n = Math.min(1500, particles);
     later(() => drawStars(starsA, w, h, { count: Math.round(n * 0.7), seed: 7 }));
     later(() => drawStars(starsB, w, h, { count: Math.round(n * 0.3), seed: 131 }));
@@ -163,6 +211,7 @@ export function createLite(root, { still = false, particles = 400, lazy = false 
   const bakeAll = () => {
     later(() => bakeMist().then((u) => alive && root.style.setProperty('--mr-mist', `url(${u})`)));
     later(() => root.style.setProperty('--mr-grain', `url(${bakeGrain()})`));
+    [0, 1, 2].forEach((i) => later(() => bakeCloud(i).then((u) => alive && clouds[i].style.setProperty('--mr-cloud', `url(${u})`))));
   };
   if (baked) bakeAll();
   return {

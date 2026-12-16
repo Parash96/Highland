@@ -100,7 +100,10 @@ export function initHero(root = document.getElementById('hero')) {
     const hr = root.getBoundingClientRect();
     const r = w.bottle.getBoundingClientRect();
     w.word.style.transform = prev;
-    pour.setSlot({ x: r.left - hr.left, y: r.top - hr.top, w: r.width, h: r.height, lean: roman ? 0 : LEAN });
+    // the sprite leans about its foot: the bottle's middle sits sin(lean) * h/2 to the right of the box's
+    const lean = roman ? 0 : LEAN;
+    const dx = -Math.sin(lean) * r.height / 2, dy = (1 - Math.cos(lean)) * r.height / 2;
+    pour.setSlot({ x: r.left - hr.left + dx, y: r.top - hr.top + dy, w: r.width, h: r.height, lean });
   }
 
   // ---------------------------------------------------------------- scroll: the pour
