@@ -71,7 +71,7 @@ export function initRituals(root = document.getElementById('rituals')) {
     return li;
   });
 
-  const scene = mountScene(sceneHost, 'smokeCandle');
+  const scene = mountScene(sceneHost, 'video:rituals');
   const live = lifecycle(root, [scene]);
   ScrollTrigger.create({ trigger: root, start: 'top bottom', end: 'bottom top', onUpdate: (self) => scene.setProgress(self.progress) });
   if (!reducedMotion) {

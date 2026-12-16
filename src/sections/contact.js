@@ -3,7 +3,9 @@
 // The form makes no network call: a valid submit shows a thank-you state in a role="status" live region.
 import { createStub } from '../lib/contract.js';
 import { contact as copy } from '../data/copy.js';
-import { h, revealOnScroll } from './util.js';
+import { ScrollTrigger } from '../lib/smooth.js';
+import { mountScene } from '../fx/index.js';
+import { h, revealOnScroll, lifecycle } from './util.js';
 
 const PARTNERS = copy.partners
   || 'Distributors, exporters and retail partners: tell us your market and the labels you have in mind. We will come back with the range, the terms and the logistics.';
@@ -155,5 +157,15 @@ export function initContact(root = document.getElementById('contact')) {
   grid.querySelector('form').replaceWith(wrap);
   revealOnScroll([...head.children, wrap, buy, soc], { stagger: 0.08 });
 
-  return createStub();
+  // backdrop: a slow amber pour, very dark (poster only under reduced motion / lite)
+  const sceneHost = h('div', 'scene contact__scene');
+  sceneHost.setAttribute('aria-hidden', 'true');
+  root.insertBefore(sceneHost, root.firstChild);
+  const scene = mountScene(sceneHost, 'video:contact');
+  const live = lifecycle(root, [scene]);
+  ScrollTrigger.create({ trigger: root, start: 'top bottom', end: 'bottom top', onUpdate: (self) => scene.setProgress(self.progress) });
+  return createStub({
+    ready: scene.ready, resize() { scene.resize(); }, start() { live.start(); }, stop() { live.stop(); },
+    setProgress(p) { scene.setProgress(p); }, dispose() { live.dispose(); scene.dispose(); },
+  });
 }
