@@ -10,7 +10,7 @@ import { perfTier, reducedMotion, quality, tierReady } from '../lib/env.js';
 import { bakeFbm } from './mistRidge/noise.js';
 import { acquireRenderer, canUseWebGL } from '../three/renderer.js';
 import { createLite } from './mistRidge/lite.js';
-import { mistVert, mistFrag, compFrag } from './shaders/mistRidge.glsl.js';
+import { mistVert, mistFrag, compFrag, cloudFrag } from './shaders/mistRidge.glsl.js';
 
 export const PUSH = 1.42; // camera travel at progress 1 (world units; the nearest ridge sits at 1.55)
 
@@ -40,6 +40,12 @@ async function createGL(host, root, overlay) {
     uTime: { value: 0 }, uCam: { value: 0 }, uAspect: { value: 1 }, uLook: { value: new THREE.Vector2() },
   };
   const rt = new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false, stencilBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter });
+  const rtC = new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false, stencilBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter });
+  const moon = { value: new THREE.Vector2(0.3, 0.3) };
+  const cloudMat = new THREE.ShaderMaterial({
+    vertexShader: mistVert, fragmentShader: cloudFrag, depthTest: false, depthWrite: false,
+    uniforms: { ...shared, uNoise: { value: noise }, uMoon: moon },
+  });
   const mistMat = new THREE.ShaderMaterial({
     vertexShader: mistVert, fragmentShader: mistFrag, depthTest: false, depthWrite: false,
     uniforms: { ...shared, uNoise: { value: noise } },
@@ -48,11 +54,13 @@ async function createGL(host, root, overlay) {
     vertexShader: mistVert, fragmentShader: compFrag, depthTest: false, depthWrite: false,
     uniforms: {
       ...shared, uMist: { value: rt.texture }, uRes: { value: new THREE.Vector2(1, 1) },
-      uReveal: { value: 1 }, uGrain: { value: 0.045 }, uMoon: { value: new THREE.Vector2(0.3, 0.3) },
+      uReveal: { value: 1 }, uGrain: { value: 0.045 }, uMoon: moon, uClouds: { value: rtC.texture }, uNoise: { value: noise },
     },
   });
   const mistScene = new THREE.Scene();
   mistScene.add(new THREE.Mesh(quad, mistMat));
+  const cloudScene = new THREE.Scene();
+  cloudScene.add(new THREE.Mesh(quad, cloudMat));
   const compScene = new THREE.Scene();
   compScene.add(new THREE.Mesh(quad, compMat));
 
@@ -63,6 +71,7 @@ async function createGL(host, root, overlay) {
     h.setSize(w, hh);
     renderer.getDrawingBufferSize(buf);
     rt.setSize(Math.max(1, Math.round(buf.x / 2)), Math.max(1, Math.round(buf.y / 2)));
+    rtC.setSize(Math.max(1, Math.round(buf.x / 2)), Math.max(1, Math.round(buf.y / 2)));
     overlay.layer?.resize(w, hh);
     const aspect = w / hh;
     shared.uAspect.value = aspect;
@@ -76,6 +85,8 @@ async function createGL(host, root, overlay) {
     if (renderer.getPixelRatio() !== pr) resize();
     renderer.setRenderTarget(rt);
     renderer.render(mistScene, cam);
+    renderer.setRenderTarget(rtC);
+    renderer.render(cloudScene, cam);
     renderer.setRenderTarget(null);
     renderer.render(compScene, cam);
     // an overlay scene drawn into this same canvas (the hero's pour): no extra renderer slot
@@ -92,12 +103,12 @@ async function createGL(host, root, overlay) {
   }
   resize();
   // compile both programs off the main thread where the driver allows it, then draw once
-  try { await renderer.compileAsync?.(compScene, cam); await renderer.compileAsync?.(mistScene, cam); } catch { /* compiled on first draw */ }
+  try { await renderer.compileAsync?.(compScene, cam); await renderer.compileAsync?.(mistScene, cam); await renderer.compileAsync?.(cloudScene, cam); } catch { /* compiled on first draw */ }
   render();
   return {
     canvas, shared, compMat, resize, render, THREE, renderer,
     dispose() {
-      rt.dispose(); mistMat.dispose(); compMat.dispose(); quad.dispose(); noise.dispose();
+      rt.dispose(); rtC.dispose(); cloudMat.dispose(); mistMat.dispose(); compMat.dispose(); quad.dispose(); noise.dispose();
       h.release();
     },
   };
