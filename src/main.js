@@ -47,6 +47,8 @@ const LAZY = [
 ];
 const pending = new Set(LAZY.map((l) => l.id));
 let refreshT = 0;
+let userMoved = false;
+['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((ev) => addEventListener(ev, () => { userMoved = true; }, { passive: true, once: true }));
 
 /** Re-measure all triggers once the visitor is not inside a pin (never mid-pin, it would jump). */
 function settleLayout() {
@@ -54,7 +56,12 @@ function settleLayout() {
   refreshT = setTimeout(() => {
     const busy = ScrollTrigger.getAll().some((st) => st.pin && st.isActive);
     if (busy) { settleLayout(); return; }
-    const run = () => { ScrollTrigger.sort(); ScrollTrigger.refresh(); lenis?.resize(); };
+    const run = () => {
+      ScrollTrigger.sort(); ScrollTrigger.refresh(); lenis?.resize();
+      // a deep link lands where the target sat before the sections above were built: put it back
+      const target = hashTarget() && document.getElementById(hashTarget());
+      if (target && !userMoved) { if (lenis) lenis.scrollTo(target, { immediate: true, force: true }); else target.scrollIntoView(); }
+    };
     if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 1500 }); else run();
   }, 350);
 }
@@ -77,8 +84,6 @@ const idle = (fn) => {
 
 const hashTarget = () => (location.hash ? location.hash.slice(1) : '');
 function watchLazy() {
-  const hashed = LAZY.find((l) => l.id === hashTarget());
-  if (hashed) build(hashed);
   const byEl = new Map();
   const ios = LAZY.map((spec) => {
     const el = document.getElementById(spec.id);
@@ -96,7 +101,10 @@ function watchLazy() {
 }
 
 // a hash that targets a lazy section is initialised immediately (its position must exist before the jump)
-if (LAZY.some((l) => l.id === hashTarget())) build(LAZY.find((l) => l.id === hashTarget()));
+{
+  const at = LAZY.findIndex((l) => l.id === hashTarget());
+  if (at >= 0) LAZY.slice(0, at + 1).forEach(build); // the target and every lazy section above it, so offsets are final
+}
 addEventListener('hashchange', () => { const l = LAZY.find((s) => s.id === hashTarget()); if (l) build(l); });
 idle(watchLazy);
 
