@@ -116,7 +116,6 @@ export function initBrandPage({ scene, bottle, brand } = {}) {
   const entrance = gsap.timeline({ paused: true });
   if (motion) {
     emblemTl = drawEmblem(gsap, emblemSvg, { duration: 3.2 });
-    emblemTl.pause();
     gsap.set([kicker, deva, myth], { opacity: 0, y: 18 });
     gsap.set(nameEl, { yPercent: 108 });
     gsap.set(rule, { scaleX: 0, transformOrigin: cfg.side === 'left' ? '100% 50%' : '0 50%' });
@@ -195,7 +194,7 @@ export function initBrandPage({ scene, bottle, brand } = {}) {
     const at = [0.2, 0.5, 0.8].map((f) => 2.8 + 6 * f - 0.35);
     const tl = gsap.timeline({ defaults: { ease: 'none' } });
     tl.to(nameBlock, { opacity: 0, xPercent: cfg.side === 'right' ? -5 : 5, duration: 1.4, ease: 'power2.in' }, 0.2)
-      .to(emblemWrap, { opacity: cfg.emblem === 'behind' || cfg.emblem === 'corner' ? 0.25 : 0, duration: 1.4, ease: 'power2.in' }, 0.2)
+      .to(emblemWrap, { opacity: 0, duration: 1.4, ease: 'power2.in' }, 0.2)
       .to(bottleHost, { x: () => dx(), duration: 2.2, ease: 'power2.inOut' }, 0.5)
       .to(spin, { p: 0, duration: 2.2, ease: 'power2.inOut', onUpdate: turn }, 0.5) // front turns away to the back label
       .to(spin, { p: 1, duration: 6, ease: 'none', onUpdate: turn }, 2.8); // the full 360

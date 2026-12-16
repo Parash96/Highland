@@ -18,7 +18,7 @@
 .brand__hero[data-side='left'] .brand__name-block { grid-area: 1 / 5 / 2 / 13; justify-items: end; text-align: right; }
 .brand__hero[data-side='left'] .brand__bottle { grid-area: 1 / 1 / 2 / 6; }
 .brand__name-block .label { color: var(--gold-hi); }
-.brand__name-mask { display: block; overflow: hidden; padding: 0.06em 0.12em 0.1em; margin: -0.06em -0.12em -0.1em; }
+.brand__name-mask { display: block; overflow: hidden; padding: 0.06em 0.3em 0.12em 0.12em; margin: -0.06em -0.3em -0.12em -0.12em; }
 .brand__name { font-size: clamp(64px, 12vw, 212px); font-style: italic; line-height: 0.92; letter-spacing: -0.015em; word-break: normal; overflow-wrap: normal; text-shadow: 0 6px 50px rgba(15, 15, 16, 0.55); }
 .brand__name[data-len='mid'] { font-size: clamp(60px, 9.4vw, 170px); }
 .brand__name[data-len='long'] { font-size: clamp(56px, 7.6vw, 136px); }
@@ -36,8 +36,8 @@
 .brand__emblem--behind { width: min(62svh, 620px); top: 50%; transform: translateY(-58%); }
 .brand__hero[data-side='right'] .brand__emblem--behind { right: calc(var(--gutter) * -0.4 + 4vw); }
 .brand__hero[data-side='left'] .brand__emblem--behind { left: calc(var(--gutter) * -0.4 + 4vw); }
-.brand__emblem--corner { width: min(36svh, 340px); right: var(--gutter); top: 12svh; opacity: 0.5; }
-.brand__hero[data-side='left'] .brand__emblem--corner { right: auto; left: var(--gutter); }
+.brand__emblem--corner { width: min(34svh, 320px); left: var(--gutter); top: 14svh; opacity: 0.5; }
+.brand__hero[data-side='left'] .brand__emblem--corner { left: auto; right: var(--gutter); }
 
 /* ---------------------------------------------------------------- the reveal (hero brands) */
 .reveal { list-style: none; margin: 0; padding: 0; }
@@ -63,11 +63,11 @@
 
 /* ---------------------------------------------------------------- shared chapter frame */
 .brand__section { padding-block: clamp(72px, 12vw, 160px); border-top: 0; }
-.brand__section .container { display: block; }
+.brand__section .container { display: block; grid-template-columns: minmax(0, 1fr); }
 .brand__section .label { color: var(--gold-hi); }
 
 /* ---------------------------------------------------------------- story */
-.brand__story .container { display: grid; gap: clamp(36px, 5vw, 72px); }
+.brand__section.brand__story .container { display: grid; gap: clamp(36px, 5vw, 72px); }
 .story__head { display: flex; align-items: center; gap: var(--s-2); }
 .story__rule { flex: 0 0 clamp(60px, 12vw, 180px); height: 1px; background: var(--gold); }
 .story__text { font-family: var(--font-display); font-weight: 400; color: var(--bone); font-size: clamp(26px, 3.3vw, 52px); line-height: 1.22; letter-spacing: -0.005em; max-width: 26em; text-shadow: 0 2px 40px rgba(15, 15, 16, 0.6); }
@@ -90,7 +90,7 @@
 .notes .note__v { margin: 0; font-family: var(--font-display); font-style: italic; color: var(--bone); font-size: clamp(22px, 2.2vw, 34px); line-height: 1.22; max-width: 16em; text-shadow: 0 2px 30px rgba(15, 15, 16, 0.6); }
 
 /* ---------------------------------------------------------------- the serve (the ritual card, from sections.css) */
-.serve { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: var(--s-4); align-items: center; }
+.brand__section .container.serve { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: var(--s-4); align-items: center; }
 .serve__copy { display: grid; gap: 18px; align-content: center; }
 .serve__name { font-family: var(--font-display); font-style: italic; font-size: clamp(40px, 6vw, 96px); line-height: 0.98; color: var(--bone); }
 .serve__hint { margin: 0; }
@@ -101,26 +101,26 @@
 /* ---------------------------------------------------------------- next / previous */
 .brand__next-sec { padding-block: 0; }
 #brand-next { padding-block: clamp(72px, 10vw, 140px) clamp(48px, 6vw, 80px); }
-.pager { display: grid; gap: var(--s-4); }
+.brand__section .container.pager { display: grid; gap: var(--s-4); }
 .next { position: relative; display: grid; gap: 10px; align-content: end; min-height: clamp(360px, 50vw, 620px); padding: clamp(28px, 4vw, 64px); text-decoration: none; overflow: hidden; isolation: isolate; border: 1px solid rgba(179, 149, 98, 0.35); background: linear-gradient(180deg, rgba(23, 23, 26, 0.72), rgba(15, 15, 16, 0.9)); transition: border-color 0.6s var(--ease-out); }
 .next::before { content: ''; position: absolute; inset: 9px; border: 1px solid rgba(179, 149, 98, 0.16); pointer-events: none; z-index: 2; }
 .next__glow { position: absolute; inset: -20% -10% -30% 30%; z-index: -1; background: radial-gradient(50% 55% at 62% 55%, color-mix(in srgb, var(--tint) 46%, transparent), transparent 72%); opacity: 0.8; transition: opacity 0.8s var(--ease-out), transform 1.2s var(--ease-out); }
 .next__label { color: var(--gold-hi); }
-.next__name { font-family: var(--font-display); font-style: italic; color: var(--bone); font-size: clamp(56px, 9vw, 150px); line-height: 0.92; letter-spacing: -0.015em; transition: transform 0.9s var(--ease-out); max-width: 8em; }
+.next__name { font-family: var(--font-display); font-style: italic; color: var(--bone); font-size: clamp(52px, 7.4vw, 124px); line-height: 0.95; letter-spacing: -0.015em; transition: transform 0.9s var(--ease-out); max-width: 62%; }
 .next__deva { font-size: clamp(22px, 2.6vw, 38px); }
 .next__cat { color: var(--bone-dim); margin-top: 6px; }
 .next__arrow { position: relative; display: block; width: 72px; height: 1px; background: var(--gold); margin-top: 14px; transform-origin: 0 50%; transition: transform 0.8s var(--ease-out); }
 .next__arrow::after { content: ''; position: absolute; right: 0; top: -4px; width: 9px; height: 9px; border-top: 1px solid var(--gold); border-right: 1px solid var(--gold); transform: rotate(45deg); transform-origin: 100% 0; }
 .next__bottle { position: absolute; right: clamp(20px, 9vw, 160px); bottom: 0; top: 6%; width: min(34%, 300px); z-index: -1; display: grid; place-items: end center; pointer-events: none; }
 .next__img { position: relative; height: 100%; width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 0 36px color-mix(in srgb, var(--tint) 55%, transparent)) brightness(0.9); transition: transform 1.2s var(--ease-out), filter 0.8s ease; }
-.next__shadow { position: absolute; inset: 0; background: var(--tint); -webkit-mask: var(--sprite) center bottom / contain no-repeat; mask: var(--sprite) center bottom / contain no-repeat; opacity: 0.34; transform: translate(14px, -6px) scale(1.02); transition: transform 1.2s var(--ease-out), opacity 0.8s ease; }
+.next__shadow { position: absolute; inset: 0; background: var(--tint); -webkit-mask: var(--sprite) center bottom / contain no-repeat; mask: var(--sprite) center bottom / contain no-repeat; opacity: 0.16; transform: translate(10px, -4px) scale(1.02); transition: transform 1.2s var(--ease-out), opacity 0.8s ease; }
 @media (hover: hover) {
   .next:hover { border-color: var(--gold-hi); }
   .next:hover .next__name { transform: translateX(10px); }
   .next:hover .next__glow { opacity: 1; transform: scale(1.08); }
   .next:hover .next__arrow { transform: scaleX(1.5); }
   .next:hover .next__img { transform: translateY(-14px) rotate(1.5deg); }
-  .next:hover .next__shadow { transform: translate(26px, -14px) scale(1.02); opacity: 0.5; }
+  .next:hover .next__shadow { transform: translate(20px, -10px) scale(1.02); opacity: 0.26; }
 }
 .next:focus-visible { outline-offset: 4px; }
 .pager__sub { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-2); }
@@ -141,17 +141,16 @@
   .brand__name[data-len='long'] { font-size: clamp(52px, 14vw, 84px); }
   .brand__emblem--behind { width: min(70vw, 340px); top: 4%; right: 50%; left: auto; transform: translate(50%, 0); }
   .brand__hero[data-side='left'] .brand__emblem--behind { left: auto; right: 50%; }
-  .brand__emblem--corner { width: 96px; top: 96px; right: var(--gutter); }
-  .brand__hero[data-side='left'] .brand__emblem--corner { left: auto; right: var(--gutter); }
+  .brand__emblem--corner, .brand__hero[data-side='left'] .brand__emblem--corner { width: 84px; top: 84px; left: var(--gutter); right: auto; }
   .brand__myth { max-width: 28ch; }
   .notes { grid-template-columns: 1fr; gap: var(--s-3); }
   .note { grid-template-columns: 44px 1fr; column-gap: 16px; row-gap: 10px; }
   .note__no { grid-row: 1 / 4; font-size: 30px; }
-  .serve { grid-template-columns: 1fr; gap: var(--s-3); }
+  .brand__section .container.serve { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
   .serve .ritual { max-width: 340px; }
   .next { min-height: 440px; }
   .next__bottle { width: 42%; right: 4%; top: 4%; }
-  .next__name { font-size: clamp(48px, 15vw, 84px); }
+  .next__name { font-size: clamp(44px, 13vw, 76px); max-width: 100%; }
   .pager__link--all { text-align: left; }
 }
 
