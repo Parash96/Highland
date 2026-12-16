@@ -108,18 +108,18 @@ export function slamLines(el, { trigger = el, start = 'top 88%', stagger = 0.05 
 
 /** Unlit scroll-lit words never drop below this opacity (bone on ink: about 5:1). Mirrors --word-floor in sections.css. */
 export const WORD_FLOOR = 0.56;
-const LIT = '#faf5ea'; // the lit state sits a step brighter than body bone, so the scrub still reads clearly
+const LIT = '#fff6e0'; // the lit state sits a step brighter than body bone, so the scrub still reads clearly
 
 /**
  * Words brighten one after another as the paragraph scrolls through the viewport.
  * Unlit words keep WORD_FLOOR opacity so the copy is always readable (F3). `lift` also tweens the colour
- * from bone-dim to a brighter bone, which keeps the lit effect legible against the higher floor.
+ * from bone to a brighter, warmer bone, which keeps the lit effect legible against the higher floor.
  */
 export function scrubWords(el, { start = 'top 85%', end = 'bottom 45%', lift = false } = {}) {
   const words = splitWords(el);
   el.classList.add('is-scrub');
   if (lift) {
-    gsap.set(words, { opacity: WORD_FLOOR, color: '#b9b2a6' });
+    gsap.set(words, { opacity: WORD_FLOOR, color: '#ede8df' });
     return gsap.to(words, {
       opacity: 1, color: LIT, stagger: 0.1, ease: 'none',
       scrollTrigger: { trigger: el, start, end, scrub: 0.6 },
