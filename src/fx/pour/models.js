@@ -299,7 +299,7 @@ export async function buildIce(THREE) {
   const geo = new RoundedBoxGeometry(0.29, 0.27, 0.28, 3, 0.05);
   const level = { value: 0 };
   const body = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#93a6b3'), roughness: 0.2, metalness: 0, transparent: true, opacity: 0.11, depthWrite: false,
+    color: new THREE.Color('#c4d2dc'), roughness: 0.2, metalness: 0, transparent: true, opacity: 0.24, depthWrite: false,
     emissive: new THREE.Color('#10161b'), emissiveMap: maps.crack, envMapIntensity: 0.6,
   });
   body.onBeforeCompile = (sh) => {
