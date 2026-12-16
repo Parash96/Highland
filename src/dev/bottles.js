@@ -36,7 +36,7 @@ if (params.get('label')) { // label art check: ?label=<slug>&aspect=<w/h>&arc=<r
   fig.className = 'dev-compare';
   fig.innerHTML = `<figure><div data-bottle-slot="${slug}"></div><figcaption>${slug}: ${params.get('q') || 'auto'} tier</figcaption></figure>`;
   main.appendChild(fig);
-  const b = mountBottle(fig.querySelector('[data-bottle-slot]'), slug, { interactive: true, quality: params.get('q') || undefined });
+  const b = mountBottle(fig.querySelector('[data-bottle-slot]'), slug, { interactive: true, quality: params.get('q') || undefined, turn: Number(params.get('turn')) || undefined });
   if (params.get('p')) b.setProgress(Number(params.get('p')));
   b.ready.then(() => b.start());
 } else {

@@ -368,13 +368,22 @@ const LAYOUTS = {
       rule(ctx, 0, W, 16 * s, 3 * s); rule(ctx, 0, W, 26 * s, 1.2 * s); rule(ctx, 0, W, H - 16 * s, 3 * s);
     });
     emblem(P, 'peaks', cx, H * 0.2, 48 * s, s);
+    // the back of a full wrap sits on the seam (u = 0 and u = 1): draw it at both edges so it joins
+    for (const bx of [0, W]) {
+      P.el('ink', (ctx, c) => {
+        ctx.fillStyle = c;
+        text(ctx, 'HIGHLAND DISTILLERY · NEPAL', bx, H * 0.46, { font: SANS, size: 18 * s, spacing: 0.3 });
+        text(ctx, brand.facts?.[0]?.text || '', bx, H * 0.56, { font: DISPLAY_IT, size: 24 * s });
+        text(ctx, `${brand.abv}% ALC./VOL. · 750 ML`, bx, H * 0.65, { font: SANS_L, size: 16 * s, spacing: 0.24 });
+      }, st.accent);
+    }
     P.el('ink', (ctx, c) => { ctx.fillStyle = c; text(ctx, st.name[0], cx, H * 0.6, { font: DISPLAY, size: 250 * s, spacing: 0.1, fit: colW * 0.8 }); });
     P.el('ink', (ctx, c) => { ctx.fillStyle = c; text(ctx, st.sub.toUpperCase(), cx, H * 0.7, { font: SANS_L, size: 40 * s, spacing: 0.6 }); }, st.accent);
     P.el('ink', (ctx, c) => { ctx.fillStyle = c; text(ctx, st.line, cx, H * 0.77, { font: DISPLAY_IT, size: 24 * s, fit: colW * 0.9 }); });
     P.el('ink', (ctx, c) => {
       ctx.fillStyle = c;
-      text(ctx, brand.devanagari, cx - colW * 0.42, H * 0.6, { font: DEVA, size: 40 * s, align: 'left' });
-      text(ctx, `${brand.abv}% · 750 ML`, cx + colW * 0.42, H * 0.6, { font: SANS, size: 17 * s, spacing: 0.2, align: 'right' });
+      text(ctx, brand.devanagari, cx - colW * 0.3, H * 0.25, { font: DEVA, size: 36 * s });
+      text(ctx, `${brand.abv}% · 750 ML`, cx + colW * 0.3, H * 0.24, { font: SANS, size: 17 * s, spacing: 0.2 });
     }, st.accent);
   },
   diagonal(P, st, brand, s, colW) {
@@ -430,6 +439,53 @@ export async function drawLabel(brand, { aspect, arc, frontArc = 1.9, seed = 1 }
   const colW = Math.min(W, W * Math.min(1, frontArc / arc));
   grain(P, seed, style.dark);
   LAYOUTS[style.layout](P, style, brand, s, colW);
+  return P;
+}
+
+/** Wrap a paragraph into lines that fit `width`. */
+function wrap(ctx, str, width) {
+  const words = str.split(/\s+/); const lines = []; let line = '';
+  for (const w of words) {
+    const t = line ? `${line} ${w}` : w;
+    if (ctx.measureText(t).width > width && line) { lines.push(line); line = w; } else line = t;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/**
+ * The back label, seen when the bottle turns past 90 degrees: a sourced fact as the batch note
+ * (never placeholder copy), the house line, ABV and volume where known.
+ */
+export async function drawBackLabel(brand, { aspect }) {
+  await loadLabelFonts();
+  const style = STYLES[brand.slug];
+  const W = 1024;
+  const H = Math.round(Math.min(1400, Math.max(360, W / aspect)));
+  const P = painter(W, H, style);
+  const s = Math.min(H / 800, W / 900);
+  grain(P, 21, style.dark);
+  const cx = W / 2;
+  P.el('foil', (ctx, c) => {
+    ctx.strokeStyle = c; ctx.fillStyle = c;
+    ctx.lineWidth = 1.4 * s; ctx.strokeRect(22 * s, 22 * s, W - 44 * s, H - 44 * s);
+    ruleDiamond(ctx, cx, H * 0.3, W * 0.22, s, c);
+  });
+  P.el('ink', (ctx, c) => { ctx.fillStyle = c; text(ctx, brand.name.toUpperCase(), cx, H * 0.22, { font: DISPLAY, size: 58 * s, spacing: 0.08, fit: W * 0.8 }); });
+  const note = brand.facts?.[0]?.text || brand.category;
+  P.el('ink', (ctx, c) => {
+    ctx.fillStyle = c;
+    ctx.font = DISPLAY_IT.replace('$', `${36 * s}px`); ctx.letterSpacing = '0px';
+    const lines = wrap(ctx, note, W * 0.74);
+    lines.forEach((l, i) => text(ctx, l, cx, H * 0.43 + i * 50 * s, { font: DISPLAY_IT, size: 36 * s }));
+  });
+  P.el('ink', (ctx, c) => {
+    ctx.fillStyle = c;
+    text(ctx, 'HIGHLAND DISTILLERY · NEPAL', cx, H * 0.74, { font: SANS, size: 20 * s, spacing: 0.3, fit: W * 0.8 });
+    const spec = [style.vol ? style.vol.toUpperCase() : null, brand.abv ? `${brand.abv}% ALC./VOL.` : null].filter(Boolean).join('  ·  ');
+    if (spec) text(ctx, spec, cx, H * 0.82, { font: SANS_L, size: 18 * s, spacing: 0.24 });
+  }, style.dark ? style.ink : style.accent);
+  P.el('ink', (ctx, c) => { ctx.fillStyle = c; text(ctx, brand.devanagari, cx, H * 0.62, { font: DEVA, size: 34 * s }); }, style.accent);
   return P;
 }
 

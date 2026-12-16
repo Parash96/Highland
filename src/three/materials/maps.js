@@ -71,7 +71,7 @@ export function condensationMaps(THREE, size = 512, seed = 7) {
   const normal = heightToNormal(h, size, 0.9);
   const rough = new Uint8Array(size * size * 4);
   for (let i = 0; i < size * size; i++) {
-    const g = wet[i] ? 0.04 : 0.32 + r() * 0.06; // mist is satin, water is clear
+    const g = wet[i] ? 0.04 : 0.2 + r() * 0.05; // mist is satin, water is clear
     rough[i * 4] = 255; rough[i * 4 + 1] = g * 255; rough[i * 4 + 2] = 0; rough[i * 4 + 3] = 255;
   }
   return {

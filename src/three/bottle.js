@@ -192,7 +192,10 @@ function deactivate(mount) {
 /**
  * @param {HTMLElement} el container (a [data-bottle-slot])
  * @param {string} slug brand slug
- * @param {{ interactive?: boolean, quality?: 'full'|'lite'|'reduced', cold?: boolean, active?: boolean }} [opts]
+ * @param {{ interactive?: boolean, quality?: 'full'|'lite'|'reduced', cold?: boolean, active?: boolean, turn?: number }} [opts]
+ *   turn: radians of rotation that setProgress(0..1) sweeps, centred on the front (default 1.5; pass
+ *   Math.PI * 2 for a full scroll-driven turn: every bottle has a back label). The lite tier shows
+ *   at most the 3/4 sprites, so it clamps the visible turn to about +-0.55 rad.
  *   quality defaults to the page tier (lib/env.js). cold (condensation) defaults to on for the vodkas.
  *   active (full tier): whether this mount may take the live canvas on its own; the first full mount
  *   on a page does unless active === false. Sections call setActive(true) on the focused slot.
@@ -204,6 +207,7 @@ export function mountBottle(el, slug, opts = {}) {
 
   const tier = opts.quality || (reducedMotion ? 'reduced' : perfTier);
   const interactive = !!opts.interactive && tier !== 'reduced';
+  const turn = Number(opts.turn) || 1.5;
   const root = document.createElement('div');
   root.className = 'hd-bottle';
   root.dataset.tier = tier;
@@ -246,7 +250,7 @@ export function mountBottle(el, slug, opts = {}) {
     /** advance the pose; returns it */
     step(dt, t) {
       const idle = m.live && input.progress == null ? Math.sin((t * Math.PI * 2) / 16) * 0.42 + Math.sin(t * 0.23) * 0.06 : 0;
-      const prog = input.progress == null ? 0 : (input.progress - 0.5) * 1.5;
+      const prog = input.progress == null ? 0 : (input.progress - 0.5) * turn;
       target.yaw = idle + prog + input.px * 0.38 + input.drag;
       target.pitch = input.py * 0.07;
       target.roll = -input.px * 0.035;

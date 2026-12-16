@@ -6,7 +6,7 @@
 // the label's front-panel width. These are refinements of the reference shapes, read as shape only.
 import { bottleProfiles } from './bottleProfiles.js';
 import { bySlug } from '../data/brands.js';
-import { drawLabel, drawCollar } from './labelTexture.js';
+import { drawLabel, drawCollar, drawBackLabel } from './labelTexture.js';
 import { createGlass } from './materials/glass.js';
 import { createLiquid, createMeniscus } from './materials/liquid.js';
 import { createClosure } from './materials/closure.js';
@@ -209,6 +209,26 @@ export async function buildBottle(THREE, slug, shared, { cold = isClearSpirit(sl
   group.add(new THREE.Mesh(labelGeo, labelMat));
   const backMat = keep(new THREE.MeshStandardMaterial({ color: '#cfc6b4', roughness: 0.95, side: THREE.BackSide }));
   group.add(new THREE.Mesh(labelGeo, backMat));
+
+  // back label (so a full turn reads right): opposite the front, a little smaller
+  if (arc < 4.6) {
+    const shapeFlat = !!shape.labelArc;
+    const arcB = shapeFlat ? arc : Math.min(1.5, Math.PI * 2 - arc - 0.5);
+    const bh = labelH * 0.74;
+    const b0 = profile.label.y0 + (labelH - bh) / 2;
+    const bpts = range(b0, b0 + bh, 16).map((y) => [R(y) * 1.004 + 0.004, y]);
+    const bgeo = keep(shell(THREE, bpts, shape, { th0: -Math.PI / 2 + arcB / 2, span: arcB, segs: 80, arcUV: true, vMin: b0, vMax: b0 + bh }));
+    const bart = await drawBackLabel(brand, { aspect: (bgeo.userData.arcLen * midR) / bh });
+    const bmat = keep(new THREE.MeshPhysicalMaterial({
+      map: keep(canvasTex(THREE, bart.color, true, anisotropy)),
+      roughnessMap: keep(canvasTex(THREE, bart.orm, false, anisotropy)),
+      metalnessMap: keep(canvasTex(THREE, bart.orm, false, anisotropy)),
+      bumpMap: keep(canvasTex(THREE, bart.bump, false, anisotropy)),
+      bumpScale: 1.2, roughness: 1, metalness: 1, clearcoat: dark ? 0.35 : 0, clearcoatRoughness: 0.35,
+    }));
+    group.add(new THREE.Mesh(bgeo, bmat));
+    group.add(new THREE.Mesh(bgeo, backMat));
+  }
 
   // neck collar
   if (shape.collar) {
