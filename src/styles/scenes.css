@@ -1,1 +1,29 @@
-/* styles/scenes.css: owned by its module crewmate (see ARCHITECTURE.md). Already imported by main.js and brand.js. */
+/* styles/scenes.css: P1-scenes. Scene layers are absolute, non-interactive, and sit behind the type.
+   Each scene's backdrop gradient is CSS so the lite and reduced tiers are already complete without JS drawing. */
+.scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; background: var(--ink); }
+.scene canvas, .scene .rp-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.scene::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 40%, rgba(15,15,16,.55) 100%); }
+.rp-layer { will-change: transform; }
+.scene[data-scene="mistRidge"] { background: linear-gradient(180deg, #0f0f10, #1d2328); }
+.scene[data-scene="embers"] { background: linear-gradient(180deg, #0f0f10 0%, #17110f 70%, #1f130e 100%); }
+.scene[data-scene="ridgeParallax"] { background: linear-gradient(180deg, #0f0f10 0%, #1a2227 55%, #2a343a 100%); }
+.scene[data-scene="smokeCandle"] { background: radial-gradient(ellipse at 74% 85%, #2b1d12, #0f0f10 65%); }
+.scene[data-scene="myth:dawn"] { background: linear-gradient(180deg, #0f0f10 0%, #1d1410 45%, #3d2314 100%); }
+.scene[data-scene="myth:brass"] { background: linear-gradient(180deg, #0f0f10 0%, #17130e 60%, #2a1d10 100%); }
+.scene[data-scene="myth:snow"] { background: linear-gradient(180deg, #080c1e 0%, #0e1838 60%, #16265a 100%); }
+.scene[data-scene="myth:ice"] { background: linear-gradient(160deg, #0f0f10 0%, #0b2231 55%, #0f3550 100%); }
+.scene[data-scene="myth:honey"] { background: linear-gradient(180deg, #0f0f10 0%, #1c1409 60%, #2d1f0b 100%); }
+.scene[data-scene="myth:forest"] { background: linear-gradient(180deg, #0f0f10 0%, #0d1f17 60%, #123222 100%); }
+
+/* dev page */
+.sd-bar { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin: 24px 0; }
+.sd-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.sd-btn { font: 500 12px/1 var(--font-text, 'Inter Tight', sans-serif); letter-spacing: .14em; text-transform: uppercase; color: var(--bone-dim); background: transparent; border: 1px solid var(--line); padding: 10px 14px; cursor: pointer; }
+.sd-btn[aria-pressed="true"] { color: var(--ink); background: var(--gold); border-color: var(--gold); }
+.sd-stage { position: relative; height: 62vh; min-height: 320px; overflow: hidden; border: 1px solid var(--line); }
+.sd-stage .sd-copy { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; text-align: center; padding: 24px; pointer-events: none; }
+.sd-stage .sd-copy h2 { font-size: clamp(40px, 8vw, 120px); line-height: .95; }
+.sd-stats { color: var(--bone-dim); font-size: 13px; margin-top: 12px; font-variant-numeric: tabular-nums; }
+.sd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 24px; }
+.sd-cell { position: relative; height: 180px; overflow: hidden; border: 1px solid var(--line); }
+.sd-cell span { position: absolute; left: 10px; bottom: 8px; z-index: 1; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--bone-dim); }
