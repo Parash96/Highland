@@ -3,7 +3,8 @@
 /* Pre-paint cover: with scripting on, the home page stays ink until gate/index.js decides the mode
    (it sets html[data-gate]). A 3 s failsafe lifts the cover if the script never runs. */
 @media (scripting: enabled) {
-  html:not([data-gate]) body[data-page='home']::after {
+  html:not([data-gate]) body[data-page='home']::after,
+  html:not([data-gate]) body[data-page='brand']::after {
     content: ''; position: fixed; inset: 0; z-index: 199; background: var(--ink);
     animation: gate-cover-out 0.4s 3s forwards;
   }

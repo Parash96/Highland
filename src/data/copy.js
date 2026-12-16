@@ -20,10 +20,10 @@ export const nav = {
 
 export const gate = {
   title: 'Highland Distillery',
-  question: 'Are you 18 or over?',
+  question: 'Are you 18 or older?',
   note: 'You must be of legal drinking age to enter.',
-  nepali: 'के तपाईं १८ वर्ष वा सोभन्दा माथिको हुनुहुन्छ?',
-  yes: 'Yes, I am 18 or over',
+  nepali: 'के तपाईं १८ वर्ष पुग्नुभएको छ?',
+  yes: 'Yes, I am',
   no: 'No',
   denied: 'Please come back when you are of age. Enjoy responsibly.',
   remember: 'Your answer is remembered on this device for 30 days.',

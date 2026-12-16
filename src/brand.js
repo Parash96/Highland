@@ -14,6 +14,7 @@ import { mountScene } from './fx/index.js';
 import { mountBottle } from './three/bottle.js';
 import { transition, initTransition } from './sections/transition.js';
 import { initNav } from './sections/nav.js';
+import { gate } from './gate/index.js';
 
 const slug = document.body.dataset.brand;
 const brand = bySlug[slug];
@@ -37,6 +38,7 @@ addEventListener('resize', () => {
 });
 
 Promise.all(modules.map((m) => m.ready))
+  .then(() => gate.run())
   .then(() => transition.arrive())
   .then(() => {
     modules.forEach((m) => m.start());

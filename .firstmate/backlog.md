@@ -7,6 +7,7 @@
 - [done] plan + design system — docs/PLAN.md, design-system/MASTER.md — assistant review: change → folded in
 - [done] P0 scaffold — sonnet — main e5b1671 (+ nav stub, Devanagari fix by first mate); protected files vaulted
 - [done] P1 scenes merged (restrained, classy; all <1ms/frame)
+- [done (retired)] P1 sections merged + frozen requests applied
 - [running] P1 gate-hero (opus, fm/p1-gate-hero) / bottles (opus, fm/p1-bottles) / scenes (sonnet, fm/p1-scenes) / sections (sonnet, fm/p1-sections) — dispatched 16:30
 - [queued] P2 merge (first mate) · P2 brand template (sonnet) · P3 QA (sonnet + assistant result review)
 - 17:50 watch: rate limit hit 16:5x on all 3 P1 crewmates; resumed after reset; protected files OK; no unlock file
