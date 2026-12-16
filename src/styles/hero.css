@@ -109,6 +109,8 @@
   transform: translate(-50%, -50%); border-radius: 50%;
   background: radial-gradient(circle at 36% 40%, rgb(120 120 112 / 0.28), transparent 30%), radial-gradient(circle at 62% 62%, rgb(120 120 112 / 0.22), transparent 26%), radial-gradient(circle at 60% 30%, rgb(120 120 112 / 0.16), transparent 18%);
 }
+.mr-moon--shine { z-index: 11; mix-blend-mode: screen; opacity: 0.92; } /* above the corner vignette, as the WebGL canvas is */
+.mr-moon--shine::after { opacity: 0.7; }
 .mr-cloud { overflow: hidden; }
 .mr-cloud > i {
   position: absolute; left: 0; width: 200%; background: var(--mr-cloud) repeat-x 0 0 / 50% 100%;

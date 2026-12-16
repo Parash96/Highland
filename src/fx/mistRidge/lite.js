@@ -135,7 +135,11 @@ export function createLite(root, { still = false, particles = 400, lazy = false 
     c.innerHTML = '<i></i>';
     return c;
   });
-  root.append(sky, starsA, starsB, moon, ...clouds);
+  // moonlight through the clouds: the disc and halo again above the banks, screened, so drifting cloud
+  // veils the moon instead of hiding it
+  const shine = document.createElement('div');
+  shine.className = 'mr-moon mr-moon--shine';
+  root.append(sky, starsA, starsB, moon, ...clouds, shine);
 
   const layers = LAYERS.map((L, i) => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
