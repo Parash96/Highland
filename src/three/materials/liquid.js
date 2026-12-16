@@ -4,13 +4,13 @@
 export function createLiquid(THREE, { color = '#c8782e', glow = 1 } = {}) {
   const c = new THREE.Color(color);
   const mat = new THREE.MeshStandardMaterial({
-    color: c.clone().multiplyScalar(0.55),
-    roughness: 0.18,
+    color: c.clone().multiplyScalar(0.22),
+    roughness: 0.3,
     metalness: 0,
-    envMapIntensity: 0.6,
+    envMapIntensity: 0.25,
   });
-  const glowC = { value: c.clone().lerp(new THREE.Color('#ffd79a'), 0.25).multiplyScalar(0.85 * glow) };
-  const edge = { value: c.clone().multiplyScalar(0.18) };
+  const glowC = { value: c.clone().lerp(new THREE.Color('#ffcf7a'), 0.3).multiplyScalar(0.62 * glow) };
+  const edge = { value: c.clone().lerp(new THREE.Color('#3a1404'), 0.6).multiplyScalar(0.25) };
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.hdGlow = glowC;
     shader.uniforms.hdEdge = edge;
@@ -20,7 +20,7 @@ export function createLiquid(THREE, { color = '#c8782e', glow = 1 } = {}) {
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
          float hdFace = abs( dot( normal, normalize( vViewPosition ) ) );
-         totalEmissiveRadiance += mix( hdEdge, hdGlow, pow( hdFace, 1.6 ) );`,
+         totalEmissiveRadiance += mix( hdEdge, hdGlow, pow( hdFace, 2.4 ) );`,
       );
   };
   mat.customProgramCacheKey = () => 'hd-liquid';

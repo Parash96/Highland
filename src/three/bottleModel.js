@@ -15,11 +15,11 @@ import { radialTexture } from './materials/maps.js';
 // n: superellipse exponent (2 = round). depth: front-to-back scale. Between roundFrom and roundTo the
 // section eases back to a round neck. labelArc overrides the profile's wrap angle for flat-faced bottles.
 export const SHAPES = {
-  bandipur: { n: 2, depth: 1, foil: { from: -0.32 } },
+  bandipur: { n: 2, depth: 1, foil: { from: -0.1 } },
   'gurkhas-guns': { n: 9, depth: 0.72, roundFrom: 1.86, roundTo: 2.08, labelArc: 1.55 },
   yeti: { n: 2, depth: 1, lip: 0.05 },
   highlander: { n: 6, depth: 0.58, roundFrom: 2.05, roundTo: 2.34, labelArc: 1.5, collar: { y0: 2.37, y1: 2.55 } },
-  virgin: { n: 3.4, depth: 0.82, roundFrom: 1.9, roundTo: 2.22, labelArc: 1.85, foil: { from: -0.36 } },
+  virgin: { n: 3.4, depth: 0.82, roundFrom: 1.9, roundTo: 2.22, labelArc: 1.85, foil: { from: -0.12 } },
   challenger: { n: 2, depth: 1, collar: { y0: 2.33, y1: 2.46 } },
 };
 
@@ -29,9 +29,12 @@ function shapeAt(shape, y) {
   const t = shape.roundFrom == null ? 0 : smooth(shape.roundFrom, shape.roundTo, y);
   return { n: shape.n + (2 - shape.n) * t, depth: shape.depth + (1 - shape.depth) * t };
 }
+// polar form of the superellipse |x|^n + |z|^n = 1: evenly spread around the section for any n
+// (the parametric form bunches all its points into the corners when n is high)
 function section(theta, n) {
-  const c = Math.cos(theta); const s = Math.sin(theta); const e = 2 / n;
-  return [Math.sign(c) * Math.abs(c) ** e, Math.sign(s) * Math.abs(s) ** e];
+  const c = Math.cos(theta); const s = Math.sin(theta);
+  const r = n === 2 ? 1 : (Math.abs(c) ** n + Math.abs(s) ** n) ** (-1 / n);
+  return [r * c, r * s];
 }
 
 /** Smooth the sparse profile with a centripetal Catmull-Rom, then add a crisp lip ring at the top. */
