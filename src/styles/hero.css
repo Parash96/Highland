@@ -259,3 +259,6 @@
   background: radial-gradient(50% 50% at 50% 50%, rgb(255 236 196 / 0.95), rgb(226 176 100 / 0.35) 45%, transparent 70%);
   filter: blur(0.6px); mix-blend-mode: screen;
 }
+/* the still: the word sits high, so the moon takes the open sky between the word and the glass */
+.hero--still .hs__moon { left: calc(80% - var(--d) / 2); top: calc(40% - var(--d) / 2); }
+@media (max-aspect-ratio: 1/1) { .hero--still .hs__moon { left: calc(70% - var(--d) / 2); top: calc(42% - var(--d) / 2); } }
