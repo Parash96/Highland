@@ -1,0 +1,56 @@
+/* Design tokens: values taken exactly from design-system/MASTER.md. FROZEN after P0. */
+:root {
+  --ink: #0f0f10;
+  --ink-2: #17171a;
+  --ink-3: #1f1f23;
+  --line: rgba(237, 232, 223, 0.12);
+  --bone: #ede8df;
+  --bone-dim: #b9b2a6; /* body text on ink, >= 7:1 */
+  --mute: #8a857c; /* captions only, >= 4.5:1 at 14px+ */
+  --gold: #b39562; /* Highland laurel */
+  --gold-hi: #d8bd86;
+  --red: #e34036; /* the HD mark; accent and CTA only, never body text */
+  --slate: #8293a0; /* peaks */
+
+  /* brand tint: fills and lines only for yeti, challenger, highlander; bone-on-red only at 18px bold+ */
+  --tint: var(--gold);
+
+  /* type */
+  --font-display: 'Bodoni Moda', 'Didot', 'Times New Roman', serif;
+  --font-text: 'Inter Tight', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-deva: 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', serif;
+  --fs-display: clamp(56px, 11vw, 220px);
+  --fs-base: 17px;
+  --fs-label: 12px;
+  --track-label: 0.14em;
+
+  /* spacing scale */
+  --s-1: 24px;
+  --s-2: 32px;
+  --s-3: 48px;
+  --s-4: 64px;
+  --s-5: 96px;
+  --s-6: 144px;
+
+  /* layout */
+  --container: 1320px;
+  --gutter: clamp(20px, 4vw, 56px);
+
+  /* focus ring */
+  --focus: 2px solid var(--gold-hi);
+  --focus-offset: 3px;
+
+  /* motion */
+  --dur-micro: 220ms;
+  --dur-reveal: 750ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* expo.out */
+  --ease-in-out: cubic-bezier(0.87, 0, 0.13, 1); /* expo.inOut */
+}
+
+/* per-brand tint (set on <body data-brand>, on range items and on bottle slots) */
+[data-brand='bandipur'], [data-bottle-slot='bandipur'] { --tint: #d07030; }
+[data-brand='gurkhas-guns'], [data-bottle-slot='gurkhas-guns'] { --tint: #c8782e; }
+[data-brand='yeti'], [data-bottle-slot='yeti'] { --tint: #233e8f; }
+[data-brand='highlander'], [data-bottle-slot='highlander'] { --tint: #1090d0; }
+[data-brand='virgin'], [data-bottle-slot='virgin'] { --tint: #d09030; }
+[data-brand='challenger'], [data-bottle-slot='challenger'] { --tint: #1f5a3a; }

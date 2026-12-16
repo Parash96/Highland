@@ -1,0 +1,8 @@
+node_modules
+dist
+.worktrees/
+.lavish/
+.firstmate/archive/
+assets/brand/
+.DS_Store
+.wrangler
