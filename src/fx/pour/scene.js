@@ -12,22 +12,23 @@ import {
 } from './models.js';
 
 const FOV = 20;
-const BOTTLE_SCALE = 0.8; // at the glass
-const BOTTLE_CENTER = 1.5; // the bottle's visual middle, from its base (it is 3.0 tall with the cap)
+const BOTTLE_SCALE = 0.58; // at the glass
+const BOTTLE_CENTER = 1.5;
+const P_CAP = [0.2, 0.28, 0.86, 0.92]; // the bottle's visual middle, from its base (it is 3.0 tall with the cap)
 
 /** Where things sit, in world units (the glass stands at the origin). */
 export function stageLayout(aspect) {
   const portrait = aspect < 1;
   // the visible height at the glass: enough for the glass and the pour, wider on tall screens
-  const visH = portrait ? Math.max(3.9, 2.7 / aspect) : 3.75;
+  const visH = portrait ? Math.max(3.9, 2.7 / aspect) : 3.4;
   return {
     portrait,
     visH,
     // the camera looks a little down into the glass; the glass sits in the lower half of the screen
-    target: [portrait ? 0.32 : 0.42, portrait ? 1.6 : 1.3, 0],
+    target: [0.4, portrait ? visH * 0.28 : visH * 0.31, 0],
     elev: 0.16,
-    stand: [portrait ? 0.82 : 1.0, 0, 0.05], // where the bottle stands beside the glass (its base)
-    lip: [0.24, 1.62, 0.04], // the lip at full tilt, over the glass
+    stand: [portrait ? 0.78 : 0.86, 0, 0.05], // where the bottle stands beside the glass (its base)
+    lip: [0.15, 1.24, 0.04], // the lip at full tilt, over the glass
   };
 }
 
@@ -82,6 +83,8 @@ export async function createPourScene(THREE, renderer, { dev = false } = {}) {
     m.customProgramCacheKey = () => 'hd-pour-glass';
   }
 
+  // the bottle fades with hashed alpha: its liquid must stay in the opaque pass (the glass refracts it)
+  [bottle.liquidMat, bottle.labelMat, ...bottle.capMats].forEach((m) => { m.alphaHash = true; m.needsUpdate = true; });
   const stage = new THREE.Group(); // glass, whisky, ice, floor
   stage.add(floor.shadow, floor.pool, glass.liquid, surface.mesh, glass.glass, ...ice.cubes, floor.glint);
   scene.add(stage, bottle.group, stream.mesh, drops.points);
@@ -179,7 +182,14 @@ export async function createPourScene(THREE, renderer, { dev = false } = {}) {
     const op = b.opacity;
     bottle.glassMat.userData.bodyAlpha.value = 0.14 * op;
     bottle.glassMat.opacity = op;
-    [bottle.liquidMat, bottle.labelMat, ...bottle.capMats].forEach((m) => { m.transparent = op < 0.999; m.opacity = op; });
+    [bottle.liquidMat, bottle.labelMat].forEach((m) => { m.opacity = op; });
+    // the cap comes off before the tilt and goes back on once the bottle is upright again
+    const capOff = smooth(P_CAP[0], P_CAP[1], p) * (1 - smooth(P_CAP[2], P_CAP[3], p));
+    bottle.capGroup.position.y = capOff * 0.9;
+    bottle.capGroup.rotation.z = capOff * 0.5;
+    const capOp = op * (1 - capOff);
+    bottle.capGroup.visible = capOp > 0.01;
+    bottle.capMats.forEach((m) => { m.opacity = capOp; });
     bottle.group.updateMatrixWorld(true);
     // whisky in the bottle stays level whatever the tilt
     const full = bottleFullAt(p);
@@ -211,7 +221,7 @@ export async function createPourScene(THREE, renderer, { dev = false } = {}) {
 
     // ---- the stream: a ballistic arc from the lip to the surface
     const lip = lipPos;
-    const v0 = 2.2; // exit speed (world units / s); gravity scaled to the stage
+    const v0 = 0.8; // exit speed (world units / s); gravity scaled to the stage
     const G = 9.8 * 1.6;
     const dir = [-Math.sin(b.rot), Math.cos(b.rot)];
     const vx = dir[0] * v0, vy = Math.min(dir[1] * v0, 0);
@@ -224,7 +234,7 @@ export async function createPourScene(THREE, renderer, { dev = false } = {}) {
     const hitPt = path(1);
     state.hit = [hitPt[0], hitPt[2]];
     surface.uniforms.uHit.value.set(hitPt[0] / rad, hitPt[2] / rad);
-    const flowW = 0.03 + 0.012 * s.flow;
+    const flowW = 0.034 + 0.014 * s.flow;
     const width = (sv) => flowW / Math.sqrt(1 + 6 * sv); // faster lower down, so thinner
     const s0 = Math.min(1, s.tail), s1 = Math.min(1, s.head);
     stream.mesh.visible = s.on && s1 - s0 > 0.004 && visible;

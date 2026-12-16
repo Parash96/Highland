@@ -89,7 +89,7 @@ export function buildBottle(THREE, { condensation, anisotropy = 8 }) {
   const inner = [new THREE.Vector2(0, 0.14)];
   for (let y = 0.14; y <= BOTTLE.lip - 0.05; y += 0.03) inner.push(new THREE.Vector2(Math.max(0.02, radiusAt(outer, y) * 0.92 - 0.02), y));
   inner.push(new THREE.Vector2(0, BOTTLE.lip - 0.05));
-  const liquidMat = k(createLiquid(THREE, { color: AMBER, glow: 1.15 }));
+  const liquidMat = k(createLiquid(THREE, { color: '#A8561A', glow: 0.95 }));
   liquidMat.side = THREE.DoubleSide;
   liquidMat.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 10)];
   const liquid = new THREE.Mesh(k(new THREE.LatheGeometry(inner, 64)), liquidMat);
@@ -114,14 +114,15 @@ export function buildBottle(THREE, { condensation, anisotropy = 8 }) {
   const capPts = [[0, 0], [C.radius * 0.97, 0], [C.radius, 0.012], [C.radius, C.y1 - C.y0 - 0.03], [C.radius - 0.012, C.y1 - C.y0 - 0.006], [C.radius - 0.04, C.y1 - C.y0], [0, C.y1 - C.y0]];
   const cap = new THREE.Mesh(k(new THREE.LatheGeometry(capPts.map(([r, y]) => new THREE.Vector2(r, y)), 64)), closure.head);
   cap.position.y = C.y0;
-  body.add(cap);
   const collar = new THREE.Mesh(k(new THREE.TorusGeometry(C.radius + 0.004, 0.012, 10, 64)), closure.head);
   collar.rotation.x = Math.PI / 2;
   collar.position.y = C.y0 + 0.02;
-  body.add(collar);
+  const capGroup = new THREE.Group(); // comes off before the pour
+  capGroup.add(cap, collar);
+  body.add(capGroup);
 
   return {
-    group, liquid, liquidMat, glassMat, capMats: [closure.head], labelMat,
+    group, liquid, liquidMat, glassMat, capMats: [closure.head], labelMat, capGroup,
     /** world-space level for the liquid cut (y up) */
     setLevel(y) { liquidMat.clippingPlanes[0].constant = y; },
     dispose() { keep.forEach((d) => d.dispose?.()); },
@@ -298,8 +299,8 @@ export async function buildIce(THREE) {
   const geo = new RoundedBoxGeometry(0.29, 0.27, 0.28, 3, 0.05);
   const level = { value: 0 };
   const body = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#9fb3c2'), roughness: 0.2, metalness: 0, transparent: true, opacity: 0.32, depthWrite: false,
-    emissive: new THREE.Color('#2a3540'), emissiveMap: maps.crack, envMapIntensity: 0.6,
+    color: new THREE.Color('#c4d2dc'), roughness: 0.2, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false,
+    emissive: new THREE.Color('#10161b'), emissiveMap: maps.crack, envMapIntensity: 0.6,
   });
   body.onBeforeCompile = (sh) => {
     sh.uniforms.uLevel = level;
@@ -311,19 +312,26 @@ export async function buildIce(THREE) {
         // under the surface the ice is lit from inside by the whisky
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.42, 0.15), under * 0.75);
         totalEmissiveRadiance += vec3(0.55, 0.28, 0.08) * under * 0.35;
-        diffuseColor.a = mix(diffuseColor.a, 0.55, under);`);
+        diffuseColor.a = mix(diffuseColor.a, 0.42, under);`);
   };
   body.customProgramCacheKey = () => 'hd-ice-body';
   const shine = new THREE.MeshPhysicalMaterial({
     color: 0x000000, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02,
-    normalMap: maps.normal, normalScale: new THREE.Vector2(0.6, 0.6), envMapIntensity: 2.2,
-    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, emissiveMap: maps.crack, emissive: new THREE.Color('#5d6e7a'),
+    normalMap: maps.normal, normalScale: new THREE.Vector2(0.6, 0.6), envMapIntensity: 1.3,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, emissiveMap: maps.crack, emissive: new THREE.Color('#3a464f'),
   });
   shine.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    sh.uniforms.uLevel = level;
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying float vWy;\nvoid main() {')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWy = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uLevel; varying float vWy;\nvoid main() {')
+      .replace('#include <opaque_fragment>', `float underS = smoothstep(uLevel + 0.01, uLevel - 0.01, vWy);
+      outgoingLight *= mix(vec3(1.0), vec3(0.85, 0.5, 0.22) * 0.55, underS);
+      #include <opaque_fragment>`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float face = abs(dot(normal, normalize(vViewPosition)));
       totalEmissiveRadiance *= 0.6;
-      totalEmissiveRadiance += vec3(0.42, 0.48, 0.52) * pow(1.0 - face, 3.0);`);
+      totalEmissiveRadiance += vec3(0.36, 0.42, 0.46) * pow(1.0 - face, 3.5);`);
   };
   shine.customProgramCacheKey = () => 'hd-ice-shine';
   const cubes = [];

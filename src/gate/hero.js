@@ -117,7 +117,7 @@ export function initHero(root = document.getElementById('hero')) {
     // the word settles above the glass, like the name over a serve
     const s = Math.min(portrait ? 0.62 : 0.4, (vw * (portrait ? 0.84 : 0.5)) / r.width);
     const cy = r.top - hr.top + r.height / 2;
-    const ty = (portrait ? 0.15 : 0.16) * vh + 20;
+    const ty = (portrait ? 0.14 : 0.12) * vh + 18;
     wordTarget = { y: ty - cy, s };
   }
 

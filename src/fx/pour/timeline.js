@@ -35,7 +35,7 @@ export const P = {
   tilt: [0.3, 0.44],
   back: [0.76, 0.86],
   clink: 0.865,
-  fade: [0.86, 0.96],
+  fade: [0.87, 0.94],
 };
 const FALL = 0.022; // progress the stream head needs to reach the surface
 
