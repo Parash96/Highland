@@ -84,13 +84,13 @@ export function energyAt(p) {
 }
 
 /** The bottle's pose in stage coordinates (blend 0 = in the word slot, 1 = at the glass). */
-export function bottleAt(p) {
+export function bottleAt(p, lean = LEAN) {
   const lift = expoOut(ramp(P.lift[0], P.lift[1], p));
   const travel = easeInOut(ramp(P.travel[0], P.travel[1], p));
   const tilt = tiltAt(p);
   const fade = smooth(P.fade[0], P.fade[1], p);
   // lean: the italic lean in the word, upright at the glass, then the pour tilt
-  const rot = lerp(LEAN, 0, travel) + tilt;
+  const rot = lerp(lean, 0, travel) + tilt;
   return { lift, travel, tilt, rot, fade, opacity: 1 - fade, rise: fade * 0.35 };
 }
 

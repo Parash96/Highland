@@ -11,9 +11,53 @@
   text-shadow: 0 2px 40px rgb(15 15 16 / 0.35);
   word-break: normal; white-space: nowrap;
 }
-/* slam lines: clip the rise, with room for the italic overhang */
-.hero--mist h1 > span { display: block; overflow: hidden; padding: 0.04em 0.14em 0.1em; margin: -0.04em -0.14em -0.1em; }
+/* slam lines (no-JS / pre-JS paint: the plain word at the same size) */
+.hero--mist h1 > span:not(.visually-hidden):not(.hw) { display: block; overflow: hidden; padding: 0.04em 0.14em 0.1em; margin: -0.04em -0.14em -0.1em; }
 .hero--mist h1 > span > i { display: inline-block; font-style: italic; will-change: transform; }
+
+/* ---------- the word: HIGH [bottle-L] AND, one line, real text ---------- */
+.hero--mist h1 { letter-spacing: 0; }
+.hw { display: inline-flex; align-items: baseline; white-space: nowrap; will-change: transform; }
+.hw__clip { display: inline-block; overflow: hidden; padding: 0.06em 0.16em 0.12em; margin: -0.06em -0.16em -0.12em; }
+.hw__seg, .hw__L { display: inline-block; font-style: italic; will-change: transform; }
+.hw--roman .hw__seg, .hw--roman .hw__L { font-style: normal; }
+.hw__slot { position: relative; display: inline-block; --cap: 0.665em; --base: 0.142em; --hw-mask: url('/pour/bottle-l.webp'); }
+.hw__L { transition: opacity 0.9s var(--ease-out); }
+.hw__L--line {
+  position: absolute; left: 0; top: 0; opacity: 0; color: transparent; pointer-events: none;
+  -webkit-text-stroke: 0.012em var(--gold-hi); transition: none;
+}
+.hw__bottle {
+  position: absolute; left: 0.035em; bottom: var(--base); height: calc(var(--cap) * 1.02); aspect-ratio: 1 / 4;
+  opacity: 0; transition: opacity 1.1s var(--ease-out);
+}
+.hw__lean { position: absolute; inset: 0; transform: rotate(12deg); transform-origin: 50% 100%; }
+.hw--roman .hw__lean { transform: none; }
+.hw__lean img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 0.12em rgb(208 112 48 / 0.28)); }
+.hw__sheen {
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0.9;
+  background: linear-gradient(170deg, transparent 38%, rgb(255 236 200 / 0.75) 48%, rgb(255 214 150 / 0.2) 54%, transparent 62%) 0 0 / 100% 340% no-repeat;
+  -webkit-mask: var(--hw-mask) center / 100% 100% no-repeat; mask: var(--hw-mask) center / 100% 100% no-repeat;
+  background-position: 0 120%;
+}
+.hw__foot {
+  position: absolute; left: 0.13em; right: 0.02em; bottom: var(--base); height: 0.018em; transform-origin: 0 50%; transform: scaleX(0);
+  background: linear-gradient(90deg, rgb(216 189 134 / 0.35), var(--gold-hi)); transition: transform 1.1s var(--ease-out) 0.25s;
+}
+.hw__foot::after { /* the L's terminal serif, leaning with the italic */
+  content: ''; position: absolute; right: 0; bottom: 0; width: 0.018em; height: 0.16em; background: var(--gold-hi);
+  transform: skewX(-12deg); transform-origin: 0 100%;
+}
+.hw--roman .hw__foot::after { transform: none; }
+.is-bottle .hw__L { opacity: 0; }
+.is-bottle .hw__bottle { opacity: 1; }
+.is-bottle .hw__foot { transform: scaleX(1); }
+.is-bottle .hw__sheen { animation: hw-sweep 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s 1 both, hw-shimmer 9s ease-in-out 2.4s infinite; }
+@keyframes hw-sweep { from { background-position: 0 120%; } to { background-position: 0 -20%; } }
+@keyframes hw-shimmer { 0%, 55% { background-position: 0 120%; opacity: 0.55; } 85%, 100% { background-position: 0 -20%; opacity: 0.55; } }
+/* the pour: the bottle has left the slot; the typographic L holds it (opacities set per frame) */
+.is-pouring .hw__bottle, .is-pouring .hw__foot { opacity: 0; transition: none; }
+.is-pouring .hw__L { transition: none; }
 
 .hero--mist .hero__deva {
   margin-top: clamp(10px, 1.6vh, 18px); font-size: clamp(26px, 3.6vw, 52px); line-height: 1.2; color: var(--gold-hi);

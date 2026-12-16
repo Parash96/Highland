@@ -26,7 +26,7 @@ async function fbmTexture(THREE, size = 256) {
   return tex;
 }
 
-async function createGL(host, root) {
+async function createGL(host, root, overlay) {
   const h = await acquireRenderer('mistRidge', root, { alpha: false, antialias: false });
   if (!h) return null;
   const { THREE, renderer, canvas } = h;
@@ -63,6 +63,7 @@ async function createGL(host, root) {
     h.setSize(w, hh);
     renderer.getDrawingBufferSize(buf);
     rt.setSize(Math.max(1, Math.round(buf.x / 2)), Math.max(1, Math.round(buf.y / 2)));
+    overlay.layer?.resize(w, hh);
     const aspect = w / hh;
     shared.uAspect.value = aspect;
     compMat.uniforms.uRes.value.copy(buf);
@@ -77,13 +78,24 @@ async function createGL(host, root) {
     renderer.render(mistScene, cam);
     renderer.setRenderTarget(null);
     renderer.render(compScene, cam);
+    // an overlay scene drawn into this same canvas (the hero's pour): no extra renderer slot
+    if (overlay.layer?.active()) {
+      const ac = renderer.autoClear;
+      const cc = renderer.getClearAlpha();
+      renderer.autoClear = false;
+      renderer.clearDepth();
+      renderer.setClearColor(0x000000, 0); // transmission buffers then mark empty space (see materials/glass.js)
+      overlay.layer.render(renderer);
+      renderer.setClearColor(0x0f0f10, cc);
+      renderer.autoClear = ac;
+    }
   }
   resize();
   // compile both programs off the main thread where the driver allows it, then draw once
   try { await renderer.compileAsync?.(compScene, cam); await renderer.compileAsync?.(mistScene, cam); } catch { /* compiled on first draw */ }
   render();
   return {
-    canvas, shared, compMat, resize, render,
+    canvas, shared, compMat, resize, render, THREE, renderer,
     dispose() {
       rt.dispose(); mistMat.dispose(); compMat.dispose(); quad.dispose(); noise.dispose();
       h.release();
@@ -116,6 +128,7 @@ const lite = createLite(root, { still, particles: quality.particles || 400, lazy
   let time = 0;
   let last = 0;
   let camTarget = 0, camNow = 0;
+  const overlay = { layer: null };
   const look = { x: 0, y: 0, tx: 0, ty: 0 };
 
   const io = new IntersectionObserver(([e]) => {
@@ -167,9 +180,9 @@ const lite = createLite(root, { still, particles: quality.particles || 400, lazy
   const ready = (async () => {
     if (still) return;
     await tierReady;
-    if (!canUseWebGL() || disposed) return;
+    if (!canUseWebGL() || disposed || opts.noGL) return;
     try {
-      gl = await createGL(el, root);
+      gl = await createGL(el, root, overlay);
     } catch (err) {
       console.warn('mistRidge: WebGL path failed, using the layered scene:', err);
       gl = null;
@@ -196,6 +209,22 @@ const lite = createLite(root, { still, particles: quality.particles || 400, lazy
       lite.setCam(c);
       if (gl && !raf) { camNow = c; gl.shared.uCam.value = c; }
     },
+    /**
+     * Draw another scene into this canvas after the mist. `factory(THREE, renderer)` resolves to
+     * { active(), resize(w, h), render(renderer) }. Resolves to the layer, or null without WebGL.
+     */
+    async attach(factory) {
+      await ready;
+      if (!gl) return null;
+      const layer = await factory(gl.THREE, gl.renderer);
+      if (!gl || disposed) { layer?.dispose?.(); return null; }
+      overlay.layer = layer;
+      gl.resize();
+      return layer;
+    },
+    /** draw a frame now (the overlay changed while the loop is idle) */
+    redraw() { if (gl && !raf) gl.render(); },
+    get hasGL() { return !!gl; },
     /** fade the scene up from ink (CSS; the hero calls this as the gate ring opens) */
     reveal() { root.classList.add('is-revealed'); },
     dispose() {
@@ -203,6 +232,8 @@ const lite = createLite(root, { still, particles: quality.particles || 400, lazy
       running = false;
       if (raf) cancelAnimationFrame(raf);
       io.disconnect();
+      overlay.layer?.dispose?.();
+      overlay.layer = null;
       removeEventListener('pointermove', onPointer);
       gl?.dispose();
       gl = null;
