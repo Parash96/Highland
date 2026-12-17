@@ -13,7 +13,7 @@ import { initSmooth, ScrollTrigger } from './lib/smooth.js';
 import { initSlams } from './lib/slam.js';
 import { initSplitFlap } from './lib/splitflap.js';
 import { gate, initGate } from './gate/index.js';
-import { initHero } from './gate/hero.js';
+import { initHero } from './hero/index.js';
 import { initHouse } from './sections/house.js';
 import { initRange } from './sections/range.js';
 import { initRituals } from './sections/rituals.js';
@@ -28,9 +28,11 @@ initSlams();
 initSplitFlap();
 
 // Gate, hero and house stay synchronous and in this order (the gate-to-hero hand-off depends on it).
+// v2-front: the hero (src/hero) holds the page for its one-gesture pour and glides to The House through Lenis.
+const hero = initHero({ lenis });
 const modules = [
   initGate(),
-  initHero(),
+  hero,
   initHouse(),
   initTransition(),
   initNav(),
@@ -69,6 +71,12 @@ function settleLayout() {
 }
 
 function build(spec) {
+  if (!pending.has(spec.id)) return;
+  // v2-front: never inside the hero's pour or its glide to The House (the Range ring's WebGL context costs a long task)
+  if (hero.busy?.()) { hero.calm().then(() => buildNow(spec)); return; }
+  buildNow(spec);
+}
+function buildNow(spec) {
   if (!pending.delete(spec.id)) return;
   const root = document.getElementById(spec.id);
   if (!root) return;

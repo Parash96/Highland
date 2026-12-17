@@ -12,7 +12,6 @@ import { initSmooth } from './lib/smooth.js';
 import { tierReady } from './lib/env.js';
 import { bySlug } from './data/brands.js';
 import { mountScene } from './fx/index.js';
-import { mountBottle } from './three/bottle.js';
 import { transition, initTransition } from './sections/transition.js';
 import { initNav } from './sections/nav.js';
 import { gate } from './gate/index.js';
@@ -24,13 +23,11 @@ const brand = bySlug[slug];
 initSmooth();
 
 const sceneHost = document.getElementById('brand-scene');
-const bottleHost = document.getElementById('brand-bottle');
 const modules = [initTransition(), initNav()];
 if (brand) {
   const scene = sceneHost ? mountScene(sceneHost, brand.scene) : null;
-  const bottle = bottleHost ? mountBottle(bottleHost, slug, { interactive: true, turn: Math.PI * 2 }) : null;
+  const bottle = null; // v2: brand pages show the real photo cut-out (sections/brandPage.js), no 3D bottle
   if (scene) modules.push(scene);
-  if (bottle) modules.push(bottle);
   // F2b: the chapter choreography (and its pin) is built only once the tier is trustworthy, so a weak GPU that
   // the first renderer probe downgrades to lite never gets a pinned 360 reveal.
   let page = null;
