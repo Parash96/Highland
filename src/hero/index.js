@@ -368,7 +368,7 @@ export function initHero({ lenis = null } = {}) {
   const timeout = new Promise((r) => setTimeout(r, 3500));
   // the letters start rising the moment the gate lets the hero through (CSS, no wait for the bottles)
   gateOpen.then(() => { document.documentElement.classList.add('hero-go'); assets.then(intro); });
-  stage.ready.then(() => { if (needLite() && !lite) ensureLite(); }); // WebGL settled without a context: the DOM glass takes over
+  stage.ready.then(() => { if (needLite() && !lite) ensureLite(); lite?.show(needLite()); }); // WebGL settled without a context: the DOM glass takes over
   return {
     ready: Promise.race([Promise.all([assets, stage.ready]), timeout]).then(() => { if (liteTier || still) ensureLite(); }),
     resize() { measure(); },
