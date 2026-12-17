@@ -9,7 +9,7 @@
 // One scroll gesture (once per visit, sessionStorage) plays a timed sequence (timeline.js, about 4.8 s) while the
 // page holds still: the word docks at the top, the oak bar fades in, the arc splits 3 | 3 on mirrored curves,
 // the bottle-L lifts out (the typographic L is already back in its slot: never "HIGHAND"), tilts and pours clear
-// vodka into a crystal glass, ice drops in. Hold 1 s, then the page glides to The House. A visible Skip button
+// vodka into a crystal glass that already holds its ice, which floats up as it fills. Hold 1 s, then the page glides to The House. A visible Skip button
 // and Esc skip it; Tab or any in-page link releases it at once. Back at the top the hero is at rest again, and
 // scrolling simply continues to The House.
 // Phones: the same story, shorter and lighter (no canvas: CSS light, the pre-rendered glass, tweened frames).
@@ -180,7 +180,8 @@ export function initHero({ lenis = null } = {}) {
     stage.setSequence(tt, bottle);
     const wordY = wordBox.cy + dock.y * st.word;
     stage.setMarks({ word: [wordBox.cx, wordY], wordW: wordBox.w * lerp(1, dock.s, st.word), glass: (() => { const g = glassRect(view.w, view.h); return [g.cx, g.base - g.h / 2]; })() });
-    if (lite || (seq && needLite())) ensureLite().set(tt, pose);
+    // the DOM glass: only while it is the glass in use (a slow WebGL start must never leave it over the real one)
+    if (lite || (seq && needLite())) { const l = ensureLite(); l.show(needLite()); if (needLite()) l.set(tt, pose); }
   }
 
   // ---------------------------------------------------------------- intro: letters rise, the L glows, the bottle fades up
@@ -251,6 +252,7 @@ export function initHero({ lenis = null } = {}) {
       root.classList.add('is-still-pour');
       apply(T.end);
       state = 'played';
+      restWhenAway(); // back at the top later: the bottle-L at rest, no pour still
       return;
     }
     lock(true);
@@ -278,6 +280,7 @@ export function initHero({ lenis = null } = {}) {
     skip.hidden = true;
     const target = document.getElementById('house');
     const done = () => release();
+    if (scrollY > 0) { if (lenis) lenis.scrollTo(0, { immediate: true, force: true }); else scrollTo(0, 0); } // the glide always starts from the top
     if (lenis && target) {
       lenis.start();
       lenis.scrollTo(target, { duration: 1.5, easing: (x) => 1 - Math.pow(1 - x, 4), lock: true, force: true, onComplete: done });
@@ -319,10 +322,13 @@ export function initHero({ lenis = null } = {}) {
   const armed = () => state === 'rest' && atTop() && !document.documentElement.classList.contains('gate-lock');
   const onWheel = (e) => { if (armed() && e.deltaY > 0) { block(e); play(); } };
   let touchY = null;
-  const onTouchStart = (e) => { touchY = e.touches[0]?.clientY ?? null; };
+  const onTouchStart = (e) => { touchY = e.touches.length === 1 ? e.touches[0].clientY : null; };
   const onTouchMove = (e) => {
-    if (touchY == null || !armed()) return;
-    if (touchY - (e.touches[0]?.clientY ?? touchY) > 8) { block(e); touchY = null; play(); }
+    if (touchY == null || !armed() || e.touches.length > 1) return;
+    // iOS stops letting the page cancel a touch once it has begun to scroll, so the FIRST move is cancelled while
+    // the hero is armed (at the top, nothing is lost: the swipe is the gesture); the pour starts after 8 px
+    block(e);
+    if (touchY - (e.touches[0]?.clientY ?? touchY) > 8) { touchY = null; play(); }
   };
   const onKey = (e) => {
     if (!armed() || e.defaultPrevented || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -362,8 +368,9 @@ export function initHero({ lenis = null } = {}) {
   const timeout = new Promise((r) => setTimeout(r, 3500));
   // the letters start rising the moment the gate lets the hero through (CSS, no wait for the bottles)
   gateOpen.then(() => { document.documentElement.classList.add('hero-go'); assets.then(intro); });
+  stage.ready.then(() => { if (needLite() && !lite) ensureLite(); lite?.show(needLite()); }); // WebGL settled without a context: the DOM glass takes over
   return {
-    ready: Promise.race([Promise.all([assets, stage.ready]), timeout]).then(() => { if (needLite() && !lite) ensureLite(); }),
+    ready: Promise.race([Promise.all([assets, stage.ready]), timeout]).then(() => { if (liteTier || still) ensureLite(); }),
     resize() { measure(); },
     start() { stage.start(); },
     stop() { stage.stop(); },

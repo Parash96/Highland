@@ -166,7 +166,7 @@ export function initBrandPage({ scene, bottle, brand } = {}) {
     revealLines = lines.map((t, i) => {
       const li = h('li', 'reveal__line');
       li.dataset.side = pos[i][0];
-      li.style.setProperty('--y', `${pos[i][1]}svh`);
+      li.style.setProperty('--y', `${pos[i][1]}${window.CSS?.supports?.('height', '1svh') ? 'svh' : 'vh'}`);
       li.style.setProperty('--n', String(i));
       const no = h('span', 'reveal__no', ROMAN[i]);
       no.setAttribute('aria-hidden', 'true');

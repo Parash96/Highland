@@ -119,6 +119,7 @@ export function mountStage(host, opts = {}) {
   const glHost = root.querySelector('.hs__gl');
 
   let gl = null;
+  let glLive = false; // the context exists AND has finished warming: only then does the DOM glass step aside
   let disposed = false;
   let running = false;
   let visible = true;
@@ -347,11 +348,14 @@ export function mountStage(host, opts = {}) {
     if (!gl) return;
     gl.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lose(); });
     await gl.warm();
+    if (!gl) return; // lost while warming
+    glLive = true;
     root.classList.add('has-gl');
+    sync(); // start() may have come first (slow GL init: Safari compiles for seconds): start drawing now
   })();
   function lose() {
     if (!gl) return;
-    const g = gl; gl = null;
+    const g = gl; gl = null; glLive = false;
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     try { g.dispose(); } catch { /* context already gone */ }
@@ -362,7 +366,7 @@ export function mountStage(host, opts = {}) {
   return {
     ready,
     root,
-    get hasGL() { return !!gl; },
+    get hasGL() { return !!gl && glLive; },
     resize() { view = { w: innerWidth, h: innerHeight }; layoutBar(); gl?.resize(); },
     start() { running = true; sync(); },
     stop() { running = false; sync(); },

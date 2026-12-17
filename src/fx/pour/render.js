@@ -1,11 +1,11 @@
 // Dev only (?pourrender): renders the phones' glass sequence from the real WebGL glass (glassScene.js), so the lite
-// tier shows the same crystal, vodka and ice, the ice drop baked in frame by frame. Driven by a headless browser:
+// tier shows the same crystal, vodka and ice, the ice floating up with the fill baked in frame by frame. Driven by a headless browser:
 //   window.__pourFrames({ n, size, h }) -> { frames: [dataURL...], meta }   (frames.json + glass-NN.webp)
 // Each frame is rendered over black and over white and the two are differenced into true alpha (clear glass keeps
 // its real coverage).
 import { acquireRenderer } from '../../three/renderer.js';
 import { createGlassScene } from './glassScene.js';
-import { T } from '../../hero/timeline.js';
+import { T, T_HIT } from '../../hero/timeline.js';
 
 export async function setupPourRender() {
   const box = document.createElement('div');
@@ -49,7 +49,7 @@ export async function setupPourRender() {
     const box = { size, cx: size / 2, base: size - 24, h: gh };
     s.resize(size, size, { cx: box.cx, base: box.base, h: gh, w: gh / 0.95, top: box.base - gh, portrait: false });
     s.parts.floor.pool.visible = false; // the light pool reaches past the frame
-    const t0 = T.ice[0] - 0.05, t1 = T.end;
+    const t0 = T_HIT - 0.1, t1 = T.end; // before the stream lands the glass and its ice are still: frame 0 holds them
     const frames = [];
     for (let i = 0; i < n; i++) {
       const t = t0 + ((t1 - t0) * i) / (n - 1);

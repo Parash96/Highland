@@ -234,3 +234,11 @@ html.hd-arriving::before { content: ''; position: fixed; inset: 0; z-index: 299;
 @media (prefers-reduced-motion: reduce) { .form__status.is-done { animation: none; } }
 
 /* the lazy sections reserve their final screen height until they are built, so late init does not shift the page */
+
+/* Browsers without small-viewport units (Safari < 15.4, Chrome < 108, Firefox < 101): the same sizes in vh */
+@supports not (height: 1svh) {
+  .house__stage { min-height: 100vh; }
+  .range__ringbox { min-height: clamp(660px, 74vh, 820px); }
+  .range__fig { height: clamp(230px, 42vh, 286px); }
+  #range:not(.range--js) { min-height: 100vh; }
+}

@@ -3,7 +3,7 @@
 // photo's neck lip on screen (px) and its tilt, so the stream leaves exactly from the lip.
 // update(t, lip, tilt) is a pure function of sequence time t (src/hero/timeline.js); the clock only drives the
 // idle shimmer of the surface.
-import { fillAt, streamAt, energyAt, stageAt, T, T_HIT, clamp, lerp, ramp } from '../../hero/timeline.js';
+import { fillAt, streamAt, energyAt, stageAt, T_HIT, clamp, lerp, ramp } from '../../hero/timeline.js';
 import { glassRect } from '../../hero/layout.js';
 import { iceAt } from './ice.js';
 import {
@@ -112,7 +112,6 @@ export async function createGlassScene(THREE, renderer) {
   }
 
   let shown = false;
-  const drop = T.ice;
   /**
    * @param {number} t sequence time (s)
    * @param {number} clock wall clock (s), idle shimmer only
@@ -146,8 +145,9 @@ export async function createGlassScene(THREE, renderer) {
     surface.uniforms.uEnergy.value = energy;
     floor.poolMat.opacity = fade * (0.03 + fill * 0.12);
 
-    // the ice: dropped one by one, bouncing and settling (pure function of t), afloat once the vodka reaches it
-    const cubes = iceAt(t, drop, filled ? level : 0, energy);
+    // the ice: settled in the empty glass (it rises in with the glass), afloat and bobbing as the vodka fills round
+    // it; a pure function of t
+    const cubes = iceAt(t, filled ? level : 0, energy);
     ice.level.value = filled ? level : -1;
     cubes.forEach((c, i) => {
       const m = ice.cubes[i];

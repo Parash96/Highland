@@ -176,3 +176,11 @@ p + p { margin-top: 1em; }
 
 .notfound { min-height: 100svh; display: grid; align-content: center; gap: var(--s-2); padding: 140px 0 var(--s-5); }
 .notfound h1 { font-size: clamp(56px, 12vw, 180px); }
+
+/* Browsers without small-viewport units (Safari < 15.4, Chrome < 108, Firefox < 101): the same sizes in vh */
+@supports not (height: 1svh) {
+  .hero { min-height: 100vh; }
+  .brand-scene { height: 100vh; }
+  .brand__hero { min-height: 100vh; }
+  .notfound { min-height: 100vh; }
+}
