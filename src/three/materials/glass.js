@@ -28,7 +28,11 @@ export function createGlass(THREE, { tint = '#ffffff', opacity = 0.15, cold = fa
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.hdBody = body;
     shader.uniforms.hdBodyAlpha = bodyAlpha;
+    // three expands #include chunks only after onBeforeCompile, so the transmission line below lives inside
+    // <transmission_fragment> and is not in the text yet: expand that chunk first, or the patch never applies
+    // and clear glass goes milky white over dark backgrounds.
     shader.fragmentShader = shader.fragmentShader
+      .replace('#include <transmission_fragment>', THREE.ShaderChunk.transmission_fragment)
       .replace('void main() {', 'uniform vec3 hdBody;\nuniform float hdBodyAlpha;\nvoid main() {')
       .replace(
         'material.transmissionAlpha = mix( material.transmissionAlpha, transmitted.a, material.transmission );',

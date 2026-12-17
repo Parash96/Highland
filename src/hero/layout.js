@@ -1,0 +1,94 @@
+// Hero geometry in viewport px, as pure functions (no DOM reads): the bottle arc at rest and split, the glass,
+// and the photo bottle's pose through the pour. Bottles are never sized above their native photo height.
+import { lerp, inOut, ramp, TILT, T, tiltAt } from './timeline.js';
+
+/** Glass placement on screen (its base centre and height), shared by the WebGL glass and the lite frames. */
+export function glassRect(vw, vh) {
+  const portrait = vw / vh < 0.9;
+  const h = portrait ? Math.min(vh * 0.2, vw * 0.4) : Math.min(vh * 0.27, 300);
+  const cx = vw * (portrait ? 0.46 : 0.47);
+  const base = vh * (portrait ? 0.8 : 0.86);
+  return { cx, base, h, w: h * (1.0 / 0.95), top: base - h, portrait };
+}
+
+/**
+ * Six slots on a smile-shaped arc (centre nearest and lowest, the ends further back and higher), or split
+ * into two mirrored curved groups of three that frame the glass. Returns, per slot, the base centre (x, y),
+ * a depth scale and a stacking order.
+ */
+export function arcSlots(vw, vh, split = 0) {
+  const portrait = vw / vh < 0.9;
+  const n = 6;
+  const out = [];
+  const spread = portrait ? vw * 0.43 : Math.min(vw * 0.36, 600);
+  const floor = vh * (portrait ? 0.955 : 0.94);
+  const rise = vh * (portrait ? 0.06 : 0.085);
+  const g = glassRect(vw, vh);
+  for (let i = 0; i < n; i++) {
+    // at rest: a smile across the bottom half
+    const u = (i - (n - 1) / 2) / ((n - 1) / 2); // -1..1
+    const rest = { x: vw / 2 + u * spread, y: floor - u * u * rise, s: 1 - 0.2 * u * u, z: Math.round(10 - Math.abs(u) * 5) };
+    // split: three left, three right, each on a curve that climbs outward (an amphitheatre around the glass)
+    const left = i < 3;
+    const j = left ? 2 - i : i - 3; // 0 = nearest the glass
+    const side = left ? -1 : 1;
+    const inner = portrait ? g.w * 0.62 : g.w * 0.95 + vw * 0.05;
+    const step = portrait ? vw * 0.085 : Math.min(vw * 0.085, 135);
+    const k = j / 2; // 0..1 outward
+    const sx = g.cx + side * (inner + j * step + k * k * step * 0.35);
+    const sy = (portrait ? vh * 0.93 : vh * 0.925) - k * k * rise * 1.25 - k * rise * 0.35;
+    const splitP = { x: sx, y: sy, s: (portrait ? 0.82 : 0.9) - 0.16 * k, z: 10 - j * 3 };
+    out.push({
+      x: lerp(rest.x, splitP.x, split),
+      // the bottles lift a touch as they travel, so the move reads as carried, not slid
+      y: lerp(rest.y, splitP.y, split) - Math.sin(Math.PI * split) * vh * 0.018,
+      s: lerp(rest.s, splitP.s, split),
+      z: split < 0.5 ? rest.z : splitP.z,
+    });
+  }
+  return out;
+}
+
+/** The arc bottles' display height in px (before the per-slot depth scale), within the native ceiling. */
+export function arcHeight(vw, vh, native) {
+  const portrait = vw / vh < 0.9;
+  const want = portrait ? Math.min(vh * 0.2, vw * 0.5) : Math.min(vh * 0.33, 320);
+  return Math.min(want, native);
+}
+
+const rot = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+
+/**
+ * The photo bottle's pose (its centre, display height, rotation in radians clockwise as CSS rotates) at t.
+ * slot: the L slot's bottle rect at rest ({x, y, w, h} in px). b: the bottle image ({w, h, native, lip: [x, y]}).
+ */
+export function bottlePose(t, slot, b, vw, vh) {
+  const g = glassRect(vw, vh);
+  const H = Math.min(b.native, g.portrait ? vh * 0.33 : Math.min(vh * 0.44, 420));
+  const W = H * (b.w / b.h);
+  // the lip, relative to the bottle's centre, at display size
+  const lip0 = [(b.lip[0] / b.w - 0.5) * W, (b.lip[1] / b.h - 0.5) * H];
+  // where the lip must be at full tilt: over the glass, a little right of centre
+  const lipT = [g.cx + g.w * 0.16, g.top - g.h * (g.portrait ? 0.5 : 0.62)];
+  const full = -TILT; // counter-clockwise (CSS rotate is clockwise-positive)
+  const rl = rot(lip0, full);
+  const ready = [lipT[0] - rl[0], lipT[1] - rl[1]]; // centre that puts the lip there at full tilt
+  // standing down beside the glass, on the floor
+  const stand = [g.cx + g.w * 0.5 + W * 0.95, g.base - H / 2];
+
+  const lift = inOut(ramp(T.lift[0], T.lift[1], t));
+  const a = -tiltAt(t);
+  const standK = inOut(ramp(T.stand[0], T.stand[1], t));
+  const sc = [slot.x + slot.w / 2, slot.y + slot.h / 2];
+  // lift-out: first straight up out of the word, then a carried arc to the ready point
+  const up = Math.min(1, lift * 2.2);
+  const lifted = [sc[0], sc[1] - slot.h * 0.7 * inOut(up)];
+  const travel = ramp(0.25, 1, lift);
+  const tk = inOut(travel);
+  let c = [lerp(lifted[0], ready[0], tk), lerp(lifted[1], ready[1], tk) - Math.sin(Math.PI * tk) * vh * 0.05];
+  let h = lerp(slot.h, H, inOut(travel));
+  if (standK > 0) { c = [lerp(c[0], stand[0], standK), lerp(c[1], stand[1], standK)]; h = H; }
+  return { cx: c[0], cy: c[1], h, w: h * (b.w / b.h), rot: a, H, lipT, lip: lipAt(c, h / H, lip0, a) };
+}
+function lipAt(c, k, lip0, a) { const r = rot([lip0[0] * k, lip0[1] * k], a); return [c[0] + r[0], c[1] + r[1]]; }
+

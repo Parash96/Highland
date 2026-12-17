@@ -23,31 +23,34 @@
   </header>
 
   <div id="gate" class="gate" data-gate hidden>
-    <div class="gate__panel" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-note">
-      <div data-gate-emblem aria-hidden="true"></div>
-      <p class="label" data-gate-progress>Highland Distillery</p>
-      <h2 id="gate-title">Are you 18 or over?</h2>
-      <p lang="ne" class="deva">के तपाईं १८ वर्ष वा सोभन्दा माथिको हुनुहुन्छ?</p>
-      <p id="gate-note" class="mute">You must be of legal drinking age to enter.</p>
-      <div class="gate__actions">
-        <button type="button" class="btn" data-gate-yes>Yes, I am 18 or over</button>
-        <button type="button" class="btn" data-gate-no>No</button>
+    <div class="gate__panel" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-note" tabindex="-1">
+      <div class="gate__mark"><img class="gate__logo" src="/brand/hd-logo.png" width="1396" height="1301" alt="Highland Distillery">
+        <span class="gate__progress" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></span></div>
+      <div class="gate__ask" data-gate-ask>
+        <h2 id="gate-title" class="gate__question">Are you of legal drinking age?</h2>
+        <div class="gate__actions">
+          <button type="button" class="gate__pill gate__pill--yes" data-gate-yes>Yes</button>
+          <button type="button" class="gate__pill" data-gate-no>No</button>
+        </div>
+        <p class="gate__deva" lang="ne" data-placeholder>के तपाईं मदिरा सेवन गर्न कानुनले तोकेको उमेर पुग्नुभएको छ?</p>
+        <p id="gate-note" class="gate__note">You must be 18 or over, the legal drinking age in Nepal, to enter. Please enjoy responsibly.</p>
       </div>
-      <p class="mute" data-gate-denied hidden>Please come back when you are of age. Enjoy responsibly.</p>
-      <p class="mute">Your answer is remembered on this device for 30 days.</p>
+      <div class="gate__denied" data-gate-denied hidden tabindex="-1" role="group" aria-labelledby="gate-no-title">
+        <h2 id="gate-no-title" class="gate__question">Thank you for being honest.</h2>
+        <p class="gate__line">Highland is made for adults of legal drinking age. We look forward to welcoming you when you turn 18.</p>
+      </div>
     </div>
   </div>
 
   <main id="main">
     <section id="hero" class="hero" aria-labelledby="hero-title" data-section="hero">
-      <div class="scene" data-hero-scene aria-hidden="true"></div>
-      <div class="container">
-        <p class="label">Highland Distillery · Nepal</p>
-        <h1 id="hero-title" data-slam data-hero-title><span>Highland</span></h1>
-        <p class="hero__deva deva" lang="ne" data-hero-deva>हाइल्याण्ड</p>
-        <p class="hero__line" data-hero-line>Distilled where the air runs thin.</p>
-        <p class="label hero__scroll">Scroll</p>
+      <div class="hero__stage" data-hero-stage aria-hidden="true"></div>
+      <div class="hero__head" data-hero-head>
+        <h1 id="hero-title" class="hw" data-hero-title><span class="visually-hidden">Highland</span><span class="hw__row" aria-hidden="true"><span class="hw__m" style="--i:0"><i>H</i></span><span class="hw__m" style="--i:1"><i>I</i></span><span class="hw__m" style="--i:2"><i>G</i></span><span class="hw__m" style="--i:3"><i>H</i></span><span class="hw__m hw__m--l" style="--i:4"><i>L</i></span><span class="hw__m" style="--i:5"><i>A</i></span><span class="hw__m" style="--i:6"><i>N</i></span><span class="hw__m" style="--i:7"><i>D</i></span></span></h1>
+        <p class="hero__deva" lang="ne" data-hero-deva>हाइल्याण्ड</p>
       </div>
+      <div class="hero__arc" data-hero-arc></div>
+      <p class="hero__cue" data-hero-cue aria-hidden="true">Scroll</p>
     </section>
 
     <section id="house" class="section house" aria-labelledby="house-title" data-section="house">
