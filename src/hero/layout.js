@@ -20,24 +20,29 @@ export function arcSlots(vw, vh, split = 0) {
   const portrait = vw / vh < 0.9;
   const n = 6;
   const out = [];
-  const spread = portrait ? vw * 0.43 : Math.min(vw * 0.3, 480);
-  const floor = vh * (portrait ? 0.955 : 0.94);
-  const rise = vh * (portrait ? 0.06 : 0.085);
+  const spread = portrait ? vw * 0.42 : Math.min(vw * 0.3, 480);
+  const floor = vh * (portrait ? 0.97 : 0.95);
   const g = glassRect(vw, vh);
   for (let i = 0; i < n; i++) {
     // at rest: a smile across the bottom half
     const u = (i - (n - 1) / 2) / ((n - 1) / 2); // -1..1
-    const rest = { x: vw / 2 + u * spread, y: floor - u * u * rise, s: 1 - 0.2 * u * u, z: Math.round(10 - Math.abs(u) * 5) };
+    // rank 0 = the centre pair (nearest: lowest, largest), 1, 2 = the ends; each step outward climbs and recedes
+    const rank = Math.round(Math.abs(u) * 2.5 - 0.5);
+    const restRise = portrait ? [0, 0.04, 0.095] : [0, 0.06, 0.14];
+    const restS = [1, 0.91, 0.82];
+    const rest = { x: vw / 2 + u * spread * (1 - 0.06 * rank), y: floor - vh * restRise[rank], s: restS[rank], z: 10 - rank * 3 };
     // split: three left, three right, each on a curve that climbs outward (an amphitheatre around the glass)
     const left = i < 3;
     const j = left ? 2 - i : i - 3; // 0 = nearest the glass
     const side = left ? -1 : 1;
-    const inner = portrait ? g.w * 0.5 + vw * 0.06 : g.w * 0.95 + vw * 0.05;
-    const step = portrait ? vw * 0.1 : Math.min(vw * 0.085, 135);
+    const inner = portrait ? g.w * 0.5 + vw * 0.05 : g.w * 0.95 + vw * 0.05;
+    const step = portrait ? vw * 0.088 : Math.min(vw * 0.085, 135);
     const k = j / 2; // 0..1 outward
-    const sx = (portrait ? vw / 2 : g.cx) + side * (inner + j * step + k * k * step * 0.35);
-    const sy = (portrait ? vh * 0.93 : vh * 0.925) - k * k * rise * 1.25 - k * rise * 0.35;
-    const splitP = { x: sx, y: portrait ? vh * 0.975 - k * k * rise - k * rise * 0.3 : sy, s: (portrait ? 0.62 : 0.9) - 0.16 * k, z: 10 - j * 3 };
+    const sx = (portrait ? g.cx : g.cx) + side * (inner + j * step + k * k * step * 0.35);
+    // concave toward the glass: the nearest bottle lowest and largest, each step out higher and smaller
+    const splitRise = portrait ? [0, 0.045, 0.1] : [0, 0.065, 0.14];
+    const s0 = portrait ? 0.66 : 0.9;
+    const splitP = { x: sx, y: (portrait ? vh * 0.955 : vh * 0.93) - vh * splitRise[j], s: s0 * restS[j], z: 10 - j * 3 };
     out.push({
       x: lerp(rest.x, splitP.x, split),
       // the bottles lift a touch as they travel, so the move reads as carried, not slid

@@ -56,6 +56,16 @@ export function initHero({ lenis = null } = {}) {
   // the L slot: a glow behind it, and a baseline marker (to stand the bottle on the baseline at cap height)
   row.insertAdjacentHTML('afterbegin', '<span class="hw__glow" aria-hidden="true"></span>'); // placed on the L by measure()
   const glow = row.querySelector('.hw__glow');
+  row.insertAdjacentHTML('beforeend', '<span class="hw__foot" aria-hidden="true"></span>'); // the bottle-L's foot
+  const foot = row.querySelector('.hw__foot');
+  // ink metrics of the L (relative to its pen position) and the stem weight, measured in the live font
+  const inkCanvas = document.createElement('canvas').getContext('2d');
+  function inkOf(cs, fs) {
+    inkCanvas.font = `${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
+    const L = inkCanvas.measureText('L'), I = inkCanvas.measureText('I');
+    const stroke = Math.max(1, (I.actualBoundingBoxRight + I.actualBoundingBoxLeft) || fs * 0.05);
+    return { l: -L.actualBoundingBoxLeft, r: L.actualBoundingBoxRight, stroke };
+  }
   slotEl.insertAdjacentHTML('beforeend', '<b class="hw__base" aria-hidden="true"></b>');
   const base = slotEl.querySelector('.hw__base');
   const Lglyph = slotEl.querySelector('i');
@@ -104,13 +114,21 @@ export function initHero({ lenis = null } = {}) {
     word.style.transform = prev;
     const fs = parseFloat(getComputedStyle(row).fontSize) || 100;
     const capH = fs * CAP;
+    // the L's ink, from the font itself: where its stem stands, where its foot ends, and Inter 200's stroke weight
+    const ink = inkOf(getComputedStyle(row), fs);
+    const stemL = lr.left - hr.left + ink.l; // the stem's left edge, in hero px
     if (Lb) {
-      // the bottle stands on the baseline, its top at cap height, centred on the L's stem side of the glyph
-      const w = capH * (Lb.w / Lb.h);
-      const cx = lr.left - hr.left + lr.width / 2;
-      slot = { x: cx - w / 2, y: by - capH, w, h: capH };
-      // the narrower bottle-L: the letters either side close in by half the difference (transforms, no reflow)
-      row.style.setProperty('--close', `${Math.max(0, (lr.width - w) / 2 - fs * 0.02).toFixed(1)}px`);
+      // the bottle IS the L's stem: base on the baseline, body to cap height (the neck may rise a touch above),
+      // standing over the stem; a drawn foot runs from it to the L's own width, so the word reads HIGHLAND
+      const h = capH * 1.06;
+      const w = h * (Lb.w / Lb.h);
+      const cx = stemL + ink.stroke / 2;
+      slot = { x: cx - w / 2, y: by - h, w, h };
+      const fx = cx, fw = lr.left - hr.left + ink.r - fx;
+      foot.style.setProperty('--fx', `${(fx - (wr.left - hr.left)).toFixed(1)}px`);
+      foot.style.setProperty('--fy', `${(by - (wr.top - hr.top) - ink.stroke).toFixed(1)}px`);
+      foot.style.setProperty('--fw', `${Math.max(0, fw).toFixed(1)}px`);
+      foot.style.setProperty('--fh', `${ink.stroke.toFixed(2)}px`);
     }
     glow.style.setProperty('--gx', `${(lr.left - wr.left + lr.width / 2).toFixed(1)}px`);
     glow.style.setProperty('--gy', `${(lr.top - wr.top + lr.height * 0.46).toFixed(1)}px`);
