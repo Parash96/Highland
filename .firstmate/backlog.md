@@ -9,6 +9,32 @@
 - [done] P1 scenes merged (restrained, classy; all <1ms/frame)
 - [done (retired)] P1 sections merged + frozen requests applied
 - [done (retired)] P1 gate-hero merged; deep-link gate applied + verified
-- [running] P1 bottles (only one left)
-- [queued] P2 merge (first mate) · P2 brand template (sonnet) · P3 QA (sonnet + assistant result review)
+- [done (retired)] P1 bottles merged; frozen requests applied (vite config vaulted)
+- [done (retired)] P2 brand pages merged — polish: Yeti emblem overlaps title
+- [done (retired)] P2 bottle shapes merged — Highlander still flat grey → polish list
+- [done (retired)] P3 QA — 0 blockers, 5 major, 14 minor — report archived
+- [done] F17 dev pages excluded from build (first mate)
+- [done (retired)] P5 polish merged — all QA IDs accounted; F16 deferred; font-preload request (CLS 0.111 sometimes) open for after P4
 - 17:50 watch: rate limit hit 16:5x on all 3 P1 crewmates; resumed after reset; protected files OK; no unlock file
+- 19:18 watch: P3 QA running ~26 min (screenshots done 19:08, now perf/a11y); protected files OK; no unlock file; dev server on :5173 for captain
+- [running] P4 hero pour + cloudy sky + HIGH[bottle]AND wordmark — opus — captain request 19:2x
+- 19:54 watch: P3 QA active (robustness run, files at 19:54); P4 pour ~20 min in, uncommitted work in progress; protected files OK
+- 20:18 watch: session restart stopped P3 QA + P4 pour + dev server; both resumed via message, dev server restarted on :5173; protected files OK
+- 22:45 watch: rate limit 20:4x stopped P4 (pour end-to-end working, fixing glass) + P5; both resumed after reset; protected files OK; dev server up
+- 22:48 watch: P4 committed WIP (word + pour in mist canvas); P5 just resumed; protected files OK
+- 23:20 watch: only P4 running, active; protected files OK; WIP preview on :5189 for captain
+- [running] P6 footage (real liquor video backgrounds + hero photo/clouds) — sonnet
+- [running] P4 redirected by captain: first-screen L morph, slower lift, one-flick 4s pour, real-photo hero bg
+- P6 blocked by Cloudflare on Pexels/Pixabay/Unsplash → first mate approved Mixkit/Coverr (video) + Wikimedia CC0/PD (photo; CC-BY only with recorded attribution)
+- 23:50 hero media (Kanchenjunga CC0 + Mixkit mist) cherry-picked to main; P4 told to merge main
+- [done (retired)] P6 footage merged (d3a90d1) — 11 Mixkit loops + Kanchenjunga CC0 hero; lite tier = posters only
+- [done (retired)] P4 hero pour merged (c600a63) — first-screen L morph 1.8s, one-gesture 4.4s pour, real photo + cloud video, CSS moon
+- [queued] Follow-ups: glass.js milky-transmission one-line fix (p4 report); 375 bottle-L small / tilt touches edge; real-iPhone scroll-hold test; F16; final QA + Lighthouse
+- 00:18 watch: no crewmates running; protected files OK; no unlock file
+- 00:48 watch: no crewmates running; protected files OK; no unlock file
+- 01:18 watch: no crewmates running; protected files OK; no unlock file
+- 01:48 watch: no crewmates running; protected files OK; no unlock file
+- 02:18 watch: no crewmates running; protected files OK; no unlock file
+- 02:48 watch: no crewmates running; protected files OK; no unlock file
+- 03:18 watch: no crewmates running; protected files OK; no unlock file
+- 03:48 watch: no crewmates running; protected files OK; no unlock file

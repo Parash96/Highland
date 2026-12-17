@@ -1,0 +1,22 @@
+VERDICT: change
+
+The fix list is right and complete. The risks are in main.js ordering, files this brief needs but doesn't own, and one wrong number.
+
+1. **List the files p5 owns.** The fixes touch files the brief never names: `src/sections/{brandPage,range,rituals,contact,nav}.js`, `src/styles/{sections,brand}.css`, `src/lib/text.js` (F3), `src/gate/index.js` (F5), `src/three/bottle.js` (F14), `src/three/materials/glass.js`, `public/bottles/highlander-*` and the render script (V2). Add these to the owned list and keep everything else off-limits. p4 owns `gate/hero.js`, `hero.css`, `fx/mistRidge*`, `fx/pour/**` and `sections/house.js`. It is already editing hero.js, mistRidge.js and hero.css (WIP commit 5253d40), so the split holds as long as p5 stays out of those files.
+2. **main.js lazy init vs the hero pin.** `initGate()`, `initHero()` and `initHouse()` stay synchronous, in that order, at the top of `main.js`; that's p4's territory. Only Range, Rituals, Since and Contact move behind idle or an IntersectionObserver. Three rules for the lazy ones:
+   - A lazily created pin (Range) has to exist well before the user reaches it. Use a rootMargin of at least 150vh, then run `ScrollTrigger.sort()` and `refresh()` plus `lenis.resize()` at idle. Never refresh while the user is inside a pinned region.
+   - If `location.hash` targets a lazy section (`/#range`, `/#rituals`, `/#contact`), initialise it immediately, or the deep link lands wrong.
+   - Give every pin an explicit `refreshPriority`: hero first, then Range. That keeps the order stable whichever branch merges first.
+3. **Measure before rewriting.** QA ran Lighthouse on SwiftShader. Home TBT jumps from 2.8 s with the gate showing to 11.1 s when remembered, and most of it is "unattributable". That pattern points at frames that render during the trace (canvas scenes and the bottle stage running while off-screen or before scroll), not only init scripting. Take a Performance trace (bottom-up by function) first. Confirm every scene and the bottle loop stop when off-screen and before `is-ready`. Report the median of 3 Lighthouse runs, not one.
+4. **The Yeti long tasks on mobile are a missing finding.** QA recorded 2.4 s and 6.1 s long tasks scrolling into the pinned 360° reveal at 375 px. The p2 spec says lite has **no pin** and chapters just stack. Check `brandPage.js` on lite: does the pin or reveal run, and does sprite decode happen? Add it as F2b, scoped to `brandPage.js`.
+5. **F3 is mis-scoped, and 0.45 opacity isn't enough.** Bone #ede8df at 0.45 opacity on ink works out to about 4.0:1, which still fails AA. Use a floor of at least **0.52**, which gives about 5:1. Put the floor in `lib/text.js` / `sections.css` as a shared `--word-floor`, so p4's rebuilt (now unpinned) House picks it up. Tell p4 in the report rather than editing `house.js`. Because the "per-word spans at load" part of F2 lives in `house.js` (p4's), p5 applies it only to `brandPage.js`.
+6. **F16 is risky in parallel.** Downgrading the tier on context failure means changing `renderer.js` or `env.js`. Both are frozen, and p4's mist and pour compositing depends on them. Either defer F16 until after p4 merges, or limit it to the `acquireRenderer` catch path (set tier lite once, then return null quietly) as a requested frozen-file diff, with p4 informed. F14 (re-promoting the bottle on `webglcontextrestored`) in `bottle.js` is safe.
+7. **Keep markup edits small and static.**
+   - **F4:** inline the house emblem as static SVG in the footers (no JS dependency), with the `aria-hidden` mark next to the text wordmark.
+   - **index.html:** edit only the footer and Range markup, so p4's later requests won't collide.
+   - **F5:** a minimal change to `gate/index.js`. Don't alter `gateOpen` or the timing of the ring hand-off.
+   - **F7:** check `/404.html` directly in preview, plus `npm run cf:preview` if wrangler runs locally without a login.
+8. **Merge and verify.** Merge p5 before p4. p4 then merges main into its branch and adds its hero trigger on top of the lazy init. After both merge, rerun Lighthouse (home remembered, Yeti remembered), the `/#house` and `/#range` deep links, and the pin count (2 on home). p5's before and after numbers are interim, because the new hero will move them. For V2, run the render script against **:5188** from inside the p5 worktree. Report the GPU string: SwiftShader makes the frost judgement unreliable.
+
+## First mate
+Accepted all 8. F16 is deferred until p4 merges. Merge order: p5 first, then p4 rebases onto main.

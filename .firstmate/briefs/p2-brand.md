@@ -28,7 +28,8 @@ Lite tier: the 2.5D sprite bottle from `mountBottle`, with no pin (the chapters 
 
 ## Assistant's advice
 - Start from main AFTER bottles and gate-hero are merged (the first mate dispatches you then).
-- Hook: the frozen `src/brand.js` already mounts the myth scene and the bottle. The first mate changes it to call `initBrandPage({ scene, bottle, brand })` AFTER those mounts, passing the handles. Do NOT mount them again; drive the passed handles.
+- Hook: DONE on main. `src/brand.js` mounts the scene and the bottle (with `turn: Math.PI * 2`), then calls `initBrandPage({ scene, bottle, brand })` from `src/sections/brandPage.js` (currently a stub you replace). Do NOT mount them again; drive the passed handles (`setProgress`, `setActive`, `start`/`stop`).
+- Bottles have back labels, so a full 360° turn is fine on the full tier. A sibling crewmate (p2-bottle-shapes) is adjusting the bottle profiles and sprites in parallel; do not touch `src/three/**` or `public/bottles/**`.
 - The brand-page markup already exists in `brands/*.html` (hero, story, facts, notes, serve, next/prev). Enhance it; build only the pinned reveal chapter from JS.
 - Emblems come from `src/art/emblems/index.js` (`emblemSVG(slug)`, `drawEmblem(gsap, svg)`), not .svg files.
 - Use the `brand.hero` flag in brands.js, not a hard-coded list. On Yeti (dark tint), reveal lines are bone-coloured.

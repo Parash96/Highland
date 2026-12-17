@@ -46,3 +46,8 @@ Build a website for Highland Distillery, Nepal. Inspiration: santionispirits.com
 
 ## Open questions
 - none
+- 2026-12-16 (captain): Front page upgrade. The wordmark "HIGHLAND" sits on one line with no spaces, and its L morphs into a whisky bottle. Scrolling makes the bottle-L lift, tilt and pour whisky into a rocks glass with ice (scroll-scrubbed), then the page continues to The House. Hero sky: cloudier, with clouds moving across the screen. The moon is bigger and brighter.
+- 2026-12-16 (captain): The wordmark must never read "HIGHAND". When the bottle-L lifts or fades, a typographic L already fills its slot, so HIGHLAND stays legible at every scroll position.
+- 2026-12-16 23:2x (captain): The L→bottle morph plays visibly on the first screen (~1.6–2 s). The lift-out from the word is slower (~1.2–1.6 s). One scroll flick plays the whole pour as a timed ~4 s sequence (reverses on scroll up).
+- 2026-12-16 (captain): Backgrounds are REAL FOOTAGE, liquor-led. Hero: a real night Himalayan photo with the moon, plus real cloud/fog footage overlaid. Every section and brand page has an animated real liquor video loop (free-licensed stock, LICENSES.md). This supersedes the procedural mountain/moon/myth scenes; those stay only as a fallback.
+- 2026-12-16 (captain-driven): 'every background animated' overrides MASTER's 30–40% still screens. One moving background per viewport still applies.
