@@ -279,6 +279,7 @@ export function initHero({ lenis = null } = {}) {
     skip.hidden = true;
     const target = document.getElementById('house');
     const done = () => release();
+    if (scrollY > 0) { if (lenis) lenis.scrollTo(0, { immediate: true, force: true }); else scrollTo(0, 0); } // the glide always starts from the top
     if (lenis && target) {
       lenis.start();
       lenis.scrollTo(target, { duration: 1.5, easing: (x) => 1 - Math.pow(1 - x, 4), lock: true, force: true, onComplete: done });
@@ -320,10 +321,13 @@ export function initHero({ lenis = null } = {}) {
   const armed = () => state === 'rest' && atTop() && !document.documentElement.classList.contains('gate-lock');
   const onWheel = (e) => { if (armed() && e.deltaY > 0) { block(e); play(); } };
   let touchY = null;
-  const onTouchStart = (e) => { touchY = e.touches[0]?.clientY ?? null; };
+  const onTouchStart = (e) => { touchY = e.touches.length === 1 ? e.touches[0].clientY : null; };
   const onTouchMove = (e) => {
-    if (touchY == null || !armed()) return;
-    if (touchY - (e.touches[0]?.clientY ?? touchY) > 8) { block(e); touchY = null; play(); }
+    if (touchY == null || !armed() || e.touches.length > 1) return;
+    // iOS stops letting the page cancel a touch once it has begun to scroll, so the FIRST move is cancelled while
+    // the hero is armed (at the top, nothing is lost: the swipe is the gesture); the pour starts after 8 px
+    block(e);
+    if (touchY - (e.touches[0]?.clientY ?? touchY) > 8) { touchY = null; play(); }
   };
   const onKey = (e) => {
     if (!armed() || e.defaultPrevented || e.target.closest?.('input, textarea, select, [contenteditable]')) return;

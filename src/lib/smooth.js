@@ -5,6 +5,9 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { reducedMotion } from './env.js';
 
 gsap.registerPlugin(ScrollTrigger);
+// iOS: the collapsing address bar resizes the viewport while scrolling; never refresh the triggers for that
+// (normalizeScroll stays off: it fights Lenis and native momentum)
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 /** Lenis smooth scrolling wired into GSAP's ticker. Off for reduced motion. */
 export function initSmooth() {
