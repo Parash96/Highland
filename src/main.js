@@ -21,6 +21,7 @@ import { initSince } from './sections/since.js';
 import { initContact } from './sections/contact.js';
 import { initTransition } from './sections/transition.js';
 import { initNav } from './sections/nav.js';
+import { initExtras } from './sections/extras.js'; // v2-sections owns extras.js
 
 const lenis = initSmooth();
 initSlams();
@@ -33,6 +34,7 @@ const modules = [
   initHouse(),
   initTransition(),
   initNav(),
+  initExtras(),
 ];
 
 // F2: the heavy sections (Range, Rituals, Since, Contact) are built lazily. Each one is initialised
