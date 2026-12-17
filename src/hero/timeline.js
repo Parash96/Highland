@@ -4,10 +4,9 @@
 // glass frames (phones).
 //
 //   0.00  1.30  the word glides up and docks; the oak bar fades in; the arc splits 3 | 3; the bottle-L lifts out
-//   0.55  1.40  the glass rises into the light
-//   1.25  2.30  three ice cubes drop in, bounce and settle (fx/pour/ice.js)
+//   0.80  1.45  the glass rises into the light, the three ice cubes already settled at the bottom of it (fx/pour/ice.js)
 //   1.55  2.20  the bottle tilts (to 104 degrees); the stream starts once it passes 88
-//   2.05  3.65  the pour: the level rises, the ice lifts and bobs
+//   2.05  3.65  the pour: the level rises round the ice, which lifts, floats and bobs (it rings on a little after the stream stops)
 //   3.55  4.15  the bottle rights itself, the stream breaks off
 //   4.05  4.75  the bottle stands down beside the glass; a glint runs round the rim
 //   then a 1 s hold, and the page glides on to The House
@@ -30,7 +29,6 @@ export const T = {
   copyOut: [0, 0.45],
   lift: [0.15, 1.4],
   glassIn: [0.8, 1.45],
-  ice: [1.25, 1.45, 1.68], // drop times of the three cubes
   tilt: [1.55, 2.2],
   back: [3.55, 4.15],
   stand: [4.05, 4.75],

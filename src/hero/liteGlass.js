@@ -1,5 +1,5 @@
 // The glass on phones, without WebGL (and the reduced-motion still): a pre-rendered sequence of the same 3D glass
-// (fx/pour/render.js renders it from glassScene.js), the ice dropping, bouncing and floating baked in, shown frame
+// (fx/pour/render.js renders it from glassScene.js), the ice settled, then lifting and floating as the vodka fills, baked in, shown frame
 // by frame for the sequence time; the stream is an SVG ribbon from the photo's lip to the surface.
 // Frames: public/pour/v2/glass-NN.webp + frames.json { n, t0, t1, box: { size, cx, base, h } }.
 import { glassRect } from './layout.js';
@@ -50,6 +50,7 @@ export function createLiteGlass(root, { still = false } = {}) {
 
   return {
     ready, preload,
+    show(on) { el.style.display = on ? '' : 'none'; },
     resize(w, h) { view = { w, h }; place(); },
     /** t: sequence time; pose: the photo bottle's pose (layout.js bottlePose) */
     set(t, pose) {

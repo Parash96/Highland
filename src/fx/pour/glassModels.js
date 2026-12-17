@@ -178,7 +178,7 @@ export async function buildIce(THREE) {
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWy = (modelMatrix * vec4(transformed, 1.0)).y;');
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uLevel; varying float vWy;\nvoid main() {')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        float under = smoothstep(uLevel + 0.01, uLevel - 0.01, vWy);
+        float under = (1.0 - smoothstep(uLevel - 0.01, uLevel + 0.01, vWy));
         // under the surface the ice almost vanishes into the vodka (close refractive index), lit cold from behind
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.74, 0.84), under * 0.6);
         totalEmissiveRadiance += vec3(0.16, 0.22, 0.3) * under * 0.35;
@@ -195,7 +195,7 @@ export async function buildIce(THREE) {
     sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying float vWy;\nvoid main() {')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWy = (modelMatrix * vec4(transformed, 1.0)).y;');
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uLevel; varying float vWy;\nvoid main() {')
-      .replace('#include <opaque_fragment>', `float underS = smoothstep(uLevel + 0.01, uLevel - 0.01, vWy);
+      .replace('#include <opaque_fragment>', `float underS = (1.0 - smoothstep(uLevel - 0.01, uLevel + 0.01, vWy));
       outgoingLight *= mix(vec3(1.0), vec3(0.8, 0.88, 1.0) * 0.7, underS);
       #include <opaque_fragment>`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
