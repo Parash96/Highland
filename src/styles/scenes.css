@@ -2,7 +2,7 @@
    Each scene's backdrop gradient is CSS so the lite and reduced tiers are already complete without JS drawing. */
 .scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; background: var(--ink); }
 .scene canvas, .scene .rp-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.scene::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 40%, rgba(15,15,16,.55) 100%); }
+.scene::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 40%, rgba(11,10,9,.55) 100%); }
 .rp-layer { will-change: transform; }
 .scene[data-scene="mistRidge"] { background: linear-gradient(180deg, #0f0f10, #1d2328); }
 .scene[data-scene="embers"] { background: linear-gradient(180deg, #0f0f10 0%, #17110f 70%, #1f130e 100%); }
@@ -23,7 +23,7 @@
 .scene--video.is-playing .vs-video { opacity: 1; }
 .scene--video[data-drift="on"] .vs-poster, .scene--video[data-drift="on"] .vs-video { animation: vs-kb 46s cubic-bezier(.45, 0, .55, 1) infinite alternate; transform-origin: 50% 55%; }
 .scene--video[data-tier="lite"] .vs-poster { filter: blur(1.5px); }
-.scene--video::after { background: linear-gradient(180deg, rgba(15,15,16,.62), rgba(15,15,16,.66)), radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(15,15,16,.6) 100%); }
+.scene--video::after { z-index: 3; background: radial-gradient(ellipse at 50% 45%, transparent 30%, rgba(11,10,9,.7) 100%); } /* vignette; the scrim itself is .vs-grade */
 @keyframes vs-kb { from { transform: scale(1.04) translate3d(0, 0, 0); } to { transform: scale(1.13) translate3d(-1.4%, -1%, 0); } }
 @media (prefers-reduced-motion: reduce) { .scene--video .vs-poster, .scene--video .vs-video { animation: none !important; } .scene--video .vs-media { transform: none; } }
 /* Since and Contact now carry a backdrop of their own: fade it into the neighbouring sections */
@@ -33,7 +33,7 @@
 /* dev page */
 .sd-bar { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin: 24px 0; }
 .sd-group { display: flex; flex-wrap: wrap; gap: 6px; }
-.sd-btn { font: 500 12px/1 var(--font-text, 'Inter Tight', sans-serif); letter-spacing: .14em; text-transform: uppercase; color: var(--bone-dim); background: transparent; border: 1px solid var(--line); padding: 10px 14px; cursor: pointer; }
+.sd-btn { font: 500 12px/1 var(--font-text, 'Inter', sans-serif); letter-spacing: .14em; text-transform: uppercase; color: var(--bone-dim); background: transparent; border: 1px solid var(--line); padding: 10px 14px; cursor: pointer; }
 .sd-btn[aria-pressed="true"] { color: var(--ink); background: var(--gold); border-color: var(--gold); }
 .sd-stage { position: relative; height: 62vh; min-height: 320px; overflow: hidden; border: 1px solid var(--line); }
 .sd-stage .sd-copy { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; text-align: center; padding: 24px; pointer-events: none; }
