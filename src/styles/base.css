@@ -105,7 +105,7 @@ p + p { margin-top: 1em; }
 /* ---- static page shell (clean, readable with JS off; module owners override in their own CSS) ---- */
 .scene { position: absolute; inset: 0; overflow: hidden; z-index: 0; }
 .gl-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero { position: relative; min-height: 100svh; display: grid; align-content: end; padding: 140px 0 var(--s-4); overflow: hidden; isolation: isolate; }
+.hero { position: relative; min-height: 100vh; min-height: 100svh; display: grid; align-content: end; padding: 140px 0 var(--s-4); overflow: hidden; isolation: isolate; }
 .hero > .container { position: relative; z-index: 1; display: grid; gap: var(--s-1); }
 .hero h1 { word-break: break-word; }
 .hero__deva { font-size: clamp(28px, 5vw, 72px); line-height: 1.1; }
@@ -147,8 +147,8 @@ p + p { margin-top: 1em; }
 
 /* brand page */
 .brand { position: relative; isolation: isolate; }
-.brand-scene { position: absolute; inset: 0 0 auto 0; height: 100svh; z-index: -1; overflow: hidden; }
-.brand__hero { min-height: 100svh; display: grid; align-content: end; padding: 140px 0 var(--s-4); }
+.brand-scene { position: absolute; inset: 0 0 auto 0; height: 100vh; height: 100svh; z-index: -1; overflow: hidden; }
+.brand__hero { min-height: 100vh; min-height: 100svh; display: grid; align-content: end; padding: 140px 0 var(--s-4); }
 .brand__hero .container { display: grid; gap: var(--s-1); grid-template-columns: 1.4fr 1fr; align-items: end; }
 .brand__name { font-size: clamp(56px, 10vw, 180px); letter-spacing: 0.02em; word-break: break-word; }
 .brand__name-block { display: grid; gap: var(--s-1); }
@@ -174,5 +174,5 @@ p + p { margin-top: 1em; }
 .gate[hidden] { display: none; }
 .gate { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: var(--ink); padding: var(--gutter); text-align: center; }
 
-.notfound { min-height: 100svh; display: grid; align-content: center; gap: var(--s-2); padding: 140px 0 var(--s-5); }
+.notfound { min-height: 100vh; min-height: 100svh; display: grid; align-content: center; gap: var(--s-2); padding: 140px 0 var(--s-5); }
 .notfound h1 { font-size: clamp(56px, 12vw, 180px); }

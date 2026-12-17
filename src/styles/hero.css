@@ -2,7 +2,7 @@
    Highlander photo as its L, six bottles on a curved arc, and the pour. All Inter; Devanagari in Noto Sans. */
 
 .hero.hero--v2, .hero[data-section='hero'] {
-  position: relative; display: block; height: 100svh; min-height: 560px; padding: 0; overflow: hidden; isolation: isolate;
+  position: relative; display: block; height: 100vh; height: 100svh; min-height: 560px; padding: 0; overflow: hidden; isolation: isolate;
   background: #000; color: var(--bone); text-align: center;
 }
 
@@ -203,7 +203,7 @@ html:not(.hd-known) .hw__m i { position: relative; } /* static when the word is 
 .hero__skip[hidden] { display: none; }
 
 @media (max-width: 820px) {
-  .hero__head { top: clamp(120px, 24svh, 220px); }
+  .hero__head { top: clamp(120px, 24vh, 220px); top: clamp(120px, 24svh, 220px); }
   .hw { font-size: clamp(50px, 8.3vw, 152px); }
   .hw__m { margin-right: 0.2em; }
   .hero__cue { right: 50%; transform: translateX(50%); bottom: 14px; }

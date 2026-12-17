@@ -3,7 +3,7 @@
    (>= 24px) may use it on Bandipur, Gurkhas & Guns and Virgin (body.tint-display), never body copy. */
 
 /* ---------------------------------------------------------------- backdrop: the myth scene fills the viewport */
-.brand-scene { position: fixed; inset: 0; width: 100%; max-width: 100vw; height: 100svh; z-index: -2; overflow: hidden; }
+.brand-scene { position: fixed; inset: 0; width: 100%; max-width: 100vw; height: 100vh; height: 100svh; z-index: -2; overflow: hidden; }
 .brand__veil {
   position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
   background: radial-gradient(120% 90% at 50% 40%, rgba(11, 10, 9, 0.55), rgba(11, 10, 9, 0.94));
@@ -11,10 +11,10 @@
 .brand__veil.is-deep { opacity: 0.78; transition: opacity 0.8s var(--ease-out); }
 
 /* ---------------------------------------------------------------- hero */
-.brand__hero { position: relative; min-height: 100svh; display: grid; align-content: end; padding: 120px 0 clamp(20px, 4svh, 48px); }
+.brand__hero { position: relative; min-height: 100vh; min-height: 100svh; display: grid; align-content: end; padding: 120px 0 clamp(20px, 4vh, 48px); padding: 120px 0 clamp(20px, 4svh, 48px); }
 .brand__hero .container { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 var(--s-2); align-items: end; }
-.brand__name-block { grid-area: 1 / 1 / 2 / 9; position: relative; z-index: 1; display: grid; gap: 14px; justify-items: start; align-self: end; padding-bottom: clamp(8px, 3svh, 40px); }
-.brand__bottle { grid-area: 1 / 8 / 2 / 13; position: relative; z-index: 2; perspective: 900px; height: min(66svh, 540px); min-height: 0; align-self: end; display: block; }
+.brand__name-block { grid-area: 1 / 1 / 2 / 9; position: relative; z-index: 1; display: grid; gap: 14px; justify-items: start; align-self: end; padding-bottom: clamp(8px, 3vh, 40px); padding-bottom: clamp(8px, 3svh, 40px); }
+.brand__bottle { grid-area: 1 / 8 / 2 / 13; position: relative; z-index: 2; perspective: 900px; height: min(66vh, 540px); height: min(66svh, 540px); min-height: 0; align-self: end; display: block; }
 .brand__hero[data-side='left'] .brand__name-block { grid-area: 1 / 5 / 2 / 13; justify-items: end; text-align: right; }
 .brand__hero[data-side='left'] .brand__bottle { grid-area: 1 / 1 / 2 / 6; }
 .brand__name-block .label { color: var(--gold-hi); }
@@ -33,10 +33,10 @@
 .brand__emblem--under { margin: 6px 0 2px; }
 .brand__emblem--above { margin-bottom: 4px; }
 .brand__emblem--behind { position: absolute; z-index: 0; opacity: 0.4; }
-.brand__emblem--behind { width: min(62svh, 620px); top: 50%; transform: translateY(-58%); }
+.brand__emblem--behind { width: min(62vh, 620px); width: min(62svh, 620px); top: 50%; transform: translateY(-58%); }
 .brand__hero[data-side='right'] .brand__emblem--behind { right: calc(var(--gutter) * -0.4 + 4vw); }
 .brand__hero[data-side='left'] .brand__emblem--behind { left: calc(var(--gutter) * -0.4 + 4vw); }
-.brand__emblem--corner { width: clamp(88px, 15svh, 150px); margin-bottom: 8px; opacity: 0.85; }
+.brand__emblem--corner { width: clamp(88px, 15vh, 150px); width: clamp(88px, 15svh, 150px); margin-bottom: 8px; opacity: 0.85; }
 .brand__hero[data-side='left'] .brand__emblem--corner { margin-left: auto; }
 
 /* ---------------------------------------------------------------- the reveal (hero brands) */
@@ -136,7 +136,7 @@
   .brand__hero { padding-top: 92px; }
   .brand__hero .container { grid-template-columns: 1fr; gap: var(--s-1); }
   .brand__name-block, .brand__hero[data-side='left'] .brand__name-block { grid-area: 2 / 1; justify-items: start; text-align: left; }
-  .brand__bottle, .brand__hero[data-side='left'] .brand__bottle { grid-area: 1 / 1; height: min(46svh, 420px); }
+  .brand__bottle, .brand__hero[data-side='left'] .brand__bottle { grid-area: 1 / 1; height: min(46vh, 420px); height: min(46svh, 420px); }
   .brand__name { font-weight: 200; font-size: clamp(60px, 19vw, 110px); }
   .brand__name[data-len='mid'] { font-size: clamp(56px, 16vw, 96px); }
   .brand__name[data-len='long'] { font-size: clamp(52px, 14vw, 84px); }
