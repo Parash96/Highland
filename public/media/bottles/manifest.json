@@ -1,0 +1,151 @@
+{
+  "generated_by": "scripts/media/make_bottles.py",
+  "bottles": [
+    {
+      "slug": "bandipur",
+      "file": "bandipur.webp",
+      "width": 230,
+      "height": 571,
+      "file_1x": "bandipur@1x.webp",
+      "width_1x": 115,
+      "height_1x": 286,
+      "native_bottle_px_height": 559,
+      "lip": {
+        "x": 114.5,
+        "y": 8
+      },
+      "source_url": "https://ictc.com.np/ (Highland Distillery line-up artwork; local copy assets/brand/hd-candidates/03-*)",
+      "owner": "ICTC Pvt. Ltd. / Highland Distillery Pvt. Ltd.",
+      "origin": "official",
+      "upscale_factor": 1.0,
+      "bytes": 34206,
+      "bytes_1x": 11438,
+      "notes": "cut out by flood-fill/edge-aware matte; no AI, no upscaling; labels untouched (unsharp 0.6 only)"
+    },
+    {
+      "slug": "gurkhas-guns",
+      "file": "gurkhas-guns.webp",
+      "width": 252,
+      "height": 599,
+      "file_1x": "gurkhas-guns@1x.webp",
+      "width_1x": 126,
+      "height_1x": 300,
+      "native_bottle_px_height": 587,
+      "lip": {
+        "x": 126.4,
+        "y": 8
+      },
+      "source_url": "same as bandipur (hd-candidates/03-*)",
+      "owner": "ICTC Pvt. Ltd. / Highland Distillery Pvt. Ltd.",
+      "origin": "official",
+      "upscale_factor": 1.0,
+      "bytes": 41278,
+      "bytes_1x": 14258,
+      "notes": "cut out by flood-fill/edge-aware matte; no AI, no upscaling; labels untouched (unsharp 0.6 only)"
+    },
+    {
+      "slug": "challenger",
+      "file": "challenger.webp",
+      "width": 212,
+      "height": 612,
+      "file_1x": "challenger@1x.webp",
+      "width_1x": 106,
+      "height_1x": 306,
+      "native_bottle_px_height": 600,
+      "lip": {
+        "x": 105.5,
+        "y": 8
+      },
+      "source_url": "same as bandipur (hd-candidates/03-*)",
+      "owner": "ICTC Pvt. Ltd. / Highland Distillery Pvt. Ltd.",
+      "origin": "official",
+      "upscale_factor": 1.0,
+      "bytes": 25178,
+      "bytes_1x": 9212,
+      "notes": "cut out by flood-fill/edge-aware matte; no AI, no upscaling; labels untouched (unsharp 0.6 only)"
+    },
+    {
+      "slug": "virgin",
+      "file": "virgin.webp",
+      "width": 177,
+      "height": 606,
+      "file_1x": "virgin@1x.webp",
+      "width_1x": 88,
+      "height_1x": 303,
+      "native_bottle_px_height": 594,
+      "lip": {
+        "x": 87.9,
+        "y": 8
+      },
+      "source_url": "same as bandipur (hd-candidates/03-*)",
+      "owner": "ICTC Pvt. Ltd. / Highland Distillery Pvt. Ltd.",
+      "origin": "official",
+      "upscale_factor": 1.0,
+      "bytes": 24272,
+      "bytes_1x": 9372,
+      "notes": "cut out by flood-fill/edge-aware matte; no AI, no upscaling; labels untouched (unsharp 0.6 only)"
+    },
+    {
+      "slug": "yeti",
+      "file": "yeti.webp",
+      "width": 270,
+      "height": 523,
+      "file_1x": "yeti@1x.webp",
+      "width_1x": 135,
+      "height_1x": 262,
+      "native_bottle_px_height": 511,
+      "lip": {
+        "x": 134.2,
+        "y": 8
+      },
+      "source_url": "https://ictc.com.np/ (Highland Distillery line-up artwork; local copy assets/brand/hd-candidates/04-*)",
+      "owner": "ICTC Pvt. Ltd. / Highland Distillery Pvt. Ltd.",
+      "origin": "official",
+      "upscale_factor": 1.0,
+      "bytes": 58248,
+      "bytes_1x": 19934,
+      "notes": "cut out by flood-fill/edge-aware matte; no AI, no upscaling; labels untouched (unsharp 0.6 only)",
+      "needs_client_photo": "clear glass transparency estimated from a white-background render: needs client photo"
+    },
+    {
+      "slug": "highlander",
+      "file": "highlander.webp",
+      "width": 234,
+      "height": 779,
+      "file_1x": "highlander@1x.webp",
+      "width_1x": 117,
+      "height_1x": 390,
+      "native_bottle_px_height": 767,
+      "lip": {
+        "x": 116.9,
+        "y": 8
+      },
+      "source_url": "https://ictc.com.np/video-placeholder/highlander-placeholder.jpg",
+      "owner": "ICTC Pvt. Ltd. / Highland Distillery Pvt. Ltd.",
+      "origin": "official",
+      "upscale_factor": 1.0,
+      "bytes": 32754,
+      "bytes_1x": 13408,
+      "notes": "cut out by flood-fill/edge-aware matte; no AI, no upscaling; labels untouched (unsharp 0.6 only)",
+      "needs_client_photo": "clear glass estimated from a blue-background poster: needs client photo on a dark/neutral background"
+    },
+    {
+      "slug": "highlander-L",
+      "file": "highlander-L.webp",
+      "width": 222,
+      "height": 767,
+      "native_bottle_px_height": 767,
+      "lip": {
+        "x": 110.9,
+        "y": 2
+      },
+      "source_url": "https://ictc.com.np/video-placeholder/highlander-placeholder.jpg",
+      "owner": "ICTC Pvt. Ltd. / Highland Distillery Pvt. Ltd.",
+      "origin": "official",
+      "upscale_factor": 1.0,
+      "bytes": 33078,
+      "notes": "same cut-out as highlander, tight crop, bottom flush so it sits as the letter L",
+      "needs_client_photo": "clear glass estimated from a blue-background poster: needs client photo on a dark/neutral background"
+    }
+  ]
+}
