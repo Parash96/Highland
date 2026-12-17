@@ -22,7 +22,7 @@ All items fetched directly (no hotlinking) on 2026-12-16. Files are re-encoded (
 
 | File | Source page | Exact file URL fetched | Author | Licence |
 |---|---|---|---|---|
-| loops/oakbar.mp4, posters/oakbar.webp | https://mixkit.co/free-stock-video/beer-bar-atmosphere-8711/ | https://assets.mixkit.co/videos/8711/8711-720.mp4 | Mixkit | Mixkit Stock Video Free License, https://mixkit.co/license/#videoFree. Cropped to the empty top-left bokeh area, defocused, darkened (highlights capped near 35%), 5 s boomerang to a 10 s seamless loop, no audio. Interim plate: a cleaner dark-oak-counter clip would be better. |
+| loops/oakbar.mp4, posters/oakbar.webp | Composite of two clips: https://mixkit.co/free-stock-video/detailed-tour-of-the-surface-of-a-wooden-board-34496/ (oak counter grain) and https://mixkit.co/free-stock-video/candles-in-the-dark-17426/ (back row of defocused candle flames, used only as amber bokeh) | https://assets.mixkit.co/videos/34496/34496-720.mp4 and https://assets.mixkit.co/videos/17426/17426-720.mp4 | Mixkit | Mixkit Stock Video Free License, https://mixkit.co/license/#videoFree. Graded dark (highlights capped near 35%), 5 s boomerang to a 10 s seamless loop, no audio. Replaces the earlier 8711 plate. |
 
 ### Bottle photos (bottles/*.webp, bottles/manifest.json)
 
