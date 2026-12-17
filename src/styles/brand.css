@@ -18,7 +18,7 @@
 .brand__hero[data-side='left'] .brand__name-block { grid-area: 1 / 5 / 2 / 13; justify-items: end; text-align: right; }
 .brand__hero[data-side='left'] .brand__bottle { grid-area: 1 / 1 / 2 / 6; }
 .brand__name-block .label { color: var(--gold-hi); }
-.brand__name-mask { display: block; overflow: hidden; padding: 0.06em 0.3em 0.12em 0.12em; margin: -0.06em -0.3em -0.12em -0.12em; }
+.brand__name-mask { display: block; overflow: hidden; padding: 0.06em 0.3em 0.24em 0.12em; margin: -0.06em -0.3em -0.24em -0.12em; }
 .brand__name { font-weight: 200; font-size: clamp(64px, 12vw, 212px); line-height: 0.92; letter-spacing: -0.015em; word-break: normal; overflow-wrap: normal; text-shadow: 0 6px 50px rgba(11, 10, 9, 0.55); }
 .brand__name[data-len='mid'] { font-size: clamp(60px, 9.4vw, 170px); }
 .brand__name[data-len='long'] { font-size: clamp(56px, 7.6vw, 136px); }

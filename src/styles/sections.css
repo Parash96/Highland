@@ -58,7 +58,7 @@
 
 /* ---------------------------------------------------------------- the range: a bottle ring (lite: snap scroller) */
 #range { padding-block: 0; background: var(--ink); }
-.range__stage { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-rows: auto 1fr; padding-top: clamp(88px, 8vw, 120px); background: radial-gradient(ellipse 70% 60% at 50% 70%, #1d1307, var(--ink) 70%); }
+.range__stage { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; padding-top: clamp(88px, 8vw, 120px); background: radial-gradient(ellipse 70% 60% at 50% 70%, #1d1307, var(--ink) 70%); }
 .range__scene { z-index: -1; opacity: 0.55; -webkit-mask-image: linear-gradient(180deg, transparent, #000 25%, #000 80%, transparent); mask-image: linear-gradient(180deg, transparent, #000 25%, #000 80%, transparent); }
 .range__head { position: relative; z-index: 3; width: 100%; display: grid; grid-template-columns: 1fr minmax(260px, 400px); column-gap: var(--s-3); row-gap: 14px; align-items: end; }
 .range__head .label { grid-column: 1 / -1; }
