@@ -21,6 +21,7 @@ const N = brands.length;
 const STEP = TAU / N;
 const pad = (n) => String(n).padStart(2, '0');
 const imgSrc = (b) => `${BASE}${b.slug}.webp`;
+const imgSrc1x = (b) => `${BASE}${b.slug}@1x.webp`; // phone-size cut-out (the scroller never shows a bottle above its native height)
 const catLine = (b) => `${b.category}${b.abv ? ` · ${b.abv}%` : ''}`;
 
 export function initRange(root = document.getElementById('range')) {
@@ -83,7 +84,7 @@ export function initRange(root = document.getElementById('range')) {
       const fig = h('span', 'range__fig');
       const img = new Image();
       img.alt = ''; img.decoding = 'async'; img.loading = i < 2 ? 'eager' : 'lazy'; img.draggable = false;
-      img.src = imgSrc(b);
+      img.src = imgSrc1x(b);
       fig.appendChild(img);
       const cat = h('span', 'range__cat', catLine(b));
       const name = h('span', 'range__name', b.name);
@@ -153,12 +154,12 @@ export function initRange(root = document.getElementById('range')) {
 
     // ---- scene ----
     const R = 3.7;
-    const BH = 2.7; // bottle height in world units
+    const BH = 2.85; // bottle height in world units
     const scene3 = new THREE.Scene();
     scene3.fog = new THREE.Fog(0x0b0a09, 10.5, 19);
     const camera = new THREE.PerspectiveCamera(27, 1, 0.1, 60);
-    const camHome = new THREE.Vector3(0, 1.9, R + 9.6);
-    const look = new THREE.Vector3(0, 1.05, R * 0.1);
+    const camHome = new THREE.Vector3(0, 1.9, R + 9.2);
+    const look = new THREE.Vector3(0, 1.3, R * 0.1);
     renderer.setClearColor(0x000000, 0);
 
     const loader = new THREE.TextureLoader();
@@ -198,7 +199,7 @@ export function initRange(root = document.getElementById('range')) {
     // a soft backlight behind the front bottle (additive sprite) and slow dust motes in the light
     const haloTex = radial([[0, 'rgba(255,196,120,0.5)'], [0.4, 'rgba(216,137,43,0.16)'], [1, 'rgba(216,137,43,0)']]);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0.8 }));
-    halo.scale.set(6.2, 6.2, 1);
+    halo.scale.set(5.2, 5.2, 1);
     halo.position.set(0, BH * 0.55, R - 0.9);
     scene3.add(halo);
 
@@ -354,7 +355,7 @@ export function initRange(root = document.getElementById('range')) {
       handle.setSize(w, hgt);
       camera.aspect = w / hgt;
       const fit = Math.max(1, 1.5 / camera.aspect);
-      camHome.set(0, 1.9 + (fit - 1) * 0.5, R + 9.6 * fit);
+      camHome.set(0, 1.8 + (fit - 1) * 0.5, R + 9.2 * fit);
       camera.position.copy(camHome);
       camera.fov = camera.aspect < 1 ? 36 : 27;
       camera.updateProjectionMatrix();
