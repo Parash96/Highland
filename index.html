@@ -9,16 +9,17 @@
   <meta name="theme-color" content="#0f0f10">
   <link rel="icon" href="data:,">
   <script type="module" src="/src/main.js"></script>
+  <script>try{if(sessionStorage.getItem('hd-wipe'))document.documentElement.classList.add('hd-arriving')}catch(e){}</script>
 </head>
 <body data-page="home">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="nav">
     <a class="nav__logo" href="/" aria-label="Highland Distillery, home"><img src="/brand/hd-logo.png" width="43" height="40" alt="Highland Distillery"></a>
     <nav class="nav__links" aria-label="Primary">
-      <a href="/#range">Range</a>
-      <a href="/#house">House</a>
-      <a href="/#rituals">Rituals</a>
-      <a href="/#contact">Contact</a>
+      <a class="flap" href="/#range">Range</a>
+      <a class="flap" href="/#house">House</a>
+      <a class="flap" href="/#rituals">Rituals</a>
+      <a class="flap" href="/#contact">Contact</a>
     </nav>
   </header>
 
@@ -75,7 +76,7 @@
         <ol class="range__list" data-range-track>
           <li class="range__item" data-brand="bandipur">
             <a class="range__link" href="/brands/bandipur.html" data-brand-link="bandipur">
-              <div data-bottle-slot="bandipur"></div>
+              <img class="range__photo" src="/media/bottles/bandipur.webp" alt="" width="480" height="800" loading="lazy" decoding="async">
               <h3 class="range__name">Bandipur</h3>
               <p class="deva" lang="ne">बन्दीपुर</p>
               <p class="range__cat">Blended Malt Scotch Whisky · 42.8%</p>
@@ -84,7 +85,7 @@
           </li>
           <li class="range__item" data-brand="gurkhas-guns">
             <a class="range__link" href="/brands/gurkhas-guns.html" data-brand-link="gurkhas-guns">
-              <div data-bottle-slot="gurkhas-guns"></div>
+              <img class="range__photo" src="/media/bottles/gurkhas-guns.webp" alt="" width="480" height="800" loading="lazy" decoding="async">
               <h3 class="range__name">Gurkhas &amp; Guns</h3>
               <p class="deva" lang="ne">गोर्खाज एण्ड गन्स</p>
               <p class="range__cat">Finest Blended Whiskey · 42.8%</p>
@@ -93,7 +94,7 @@
           </li>
           <li class="range__item" data-brand="yeti">
             <a class="range__link" href="/brands/yeti.html" data-brand-link="yeti">
-              <div data-bottle-slot="yeti"></div>
+              <img class="range__photo" src="/media/bottles/yeti.webp" alt="" width="480" height="800" loading="lazy" decoding="async">
               <h3 class="range__name">Yeti</h3>
               <p class="deva" lang="ne">येती</p>
               <p class="range__cat">Vodka · 40%</p>
@@ -102,7 +103,7 @@
           </li>
           <li class="range__item" data-brand="highlander">
             <a class="range__link" href="/brands/highlander.html" data-brand-link="highlander">
-              <div data-bottle-slot="highlander"></div>
+              <img class="range__photo" src="/media/bottles/highlander.webp" alt="" width="480" height="800" loading="lazy" decoding="async">
               <h3 class="range__name">Highlander</h3>
               <p class="deva" lang="ne">हाइल्यान्डर</p>
               <p class="range__cat">Pure White Vodka · 34.3%</p>
@@ -111,7 +112,7 @@
           </li>
           <li class="range__item" data-brand="virgin">
             <a class="range__link" href="/brands/virgin.html" data-brand-link="virgin">
-              <div data-bottle-slot="virgin"></div>
+              <img class="range__photo" src="/media/bottles/virgin.webp" alt="" width="480" height="800" loading="lazy" decoding="async">
               <h3 class="range__name">Virgin</h3>
               <p class="deva" lang="ne">भर्जिन</p>
               <p class="range__cat">Deluxe Blend Whisky</p>
@@ -120,7 +121,7 @@
           </li>
           <li class="range__item" data-brand="challenger">
             <a class="range__link" href="/brands/challenger.html" data-brand-link="challenger">
-              <div data-bottle-slot="challenger"></div>
+              <img class="range__photo" src="/media/bottles/challenger.webp" alt="" width="480" height="800" loading="lazy" decoding="async">
               <h3 class="range__name">Challenger</h3>
               <p class="deva" lang="ne">च्यालेन्जर</p>
               <p class="range__cat">Blended Malts</p>

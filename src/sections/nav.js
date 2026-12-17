@@ -1,10 +1,12 @@
 // Nav behaviour (owned by P1-sections): hides while scrolling down, returns on scroll up (or on focus),
 // and marks the section in view with aria-current. Smooth anchor scrolling lives in lib/smooth.js.
 import { createStub } from '../lib/contract.js';
+import { initSplitFlap } from '../lib/splitflap.js';
 
 export function initNav(root = document.querySelector('.nav, nav')) {
   if (!root) return createStub();
   const nav = root.closest('.nav') || root;
+  initSplitFlap(nav); // split-flap labels on hover and focus (idempotent: main.js may have run it already)
   let lastY = window.scrollY;
   let ticking = false;
   let acc = 0;

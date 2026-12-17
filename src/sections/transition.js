@@ -1,14 +1,15 @@
-// Page transition (owned by P1-sections): a clip-path wipe in the brand tint carrying the bottle silhouette.
-// leave(href, slug) wipes up from the bottom, remembers the brand, then navigates.
-// arrive() reverses it on the next page (continues upward). Skipped under reduced motion.
+// Page transition (owned by v2-sections): the pour-wipe. Leaving a page, a pour of amber whisky rises from the bottom of
+// the screen and fills it (a living, wavering surface); the next page opens by draining that liquid away downward.
+// Each half runs under 700 ms. Reduced motion: a plain fade. Safeguards kept from v1: a safety navigation timer, a
+// bfcache reset, an arriving page covered before any module starts, and never covering the age gate on a deep link.
 import { gsap } from '../lib/smooth.js';
 import { reducedMotion } from '../lib/env.js';
 import { createStub } from '../lib/contract.js';
-import { bySlug } from '../data/brands.js';
-import { bottleProfiles } from '../three/bottleProfiles.js';
 
 const KEY = 'hd-wipe';
 const NS = 'http://www.w3.org/2000/svg';
+const FILL_S = 0.56;
+const DRAIN_S = 0.64;
 const store = {
   get() { try { return sessionStorage.getItem(KEY); } catch { return null; } },
   set(v) { try { sessionStorage.setItem(KEY, v); } catch { /* private mode */ } },
@@ -16,109 +17,132 @@ const store = {
 };
 
 let overlay = null;
-let silhouette = null;
+let paint = null; // (level 0..1, phase) -> void
 let leaving = false;
+let arriving = null;
 
-const slugFromHref = (href) => (String(href).match(/\/brands\/([a-z-]+)\.html/) || [])[1];
+const gateOpen = () => !!document.querySelector('[data-gate]:not([hidden])');
 
-/** The same lathe outline the bottle stub draws, as one closed path. */
-function silhouetteSvg(slug) {
-  const profile = bottleProfiles[slug];
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('class', 'wipe__bottle');
-  svg.setAttribute('aria-hidden', 'true');
-  if (!profile) return svg;
-  const s = 60;
-  const w = 160;
-  const h = profile.height * s + 20;
-  const cx = w / 2;
-  const base = h - 10;
-  const outline = profile.lathe.slice(1);
-  const pts = [
-    ...outline.map(([r, y]) => [cx + r * s, base - y * s]),
-    ...[...outline].reverse().map(([r, y]) => [cx - r * s, base - y * s]),
-  ];
-  const d = `M${pts.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' L')} Z`;
-  const capTop = base - (profile.neck.y1 + profile.cap.height) * s;
-  const capW = profile.cap.radius * 2 * s;
-  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  svg.innerHTML = `<path d="${d}" fill="#0f0f10" fill-opacity=".88" stroke="#ede8df" stroke-opacity=".7" stroke-width="1.2" stroke-linejoin="round"/>
-    <rect x="${(cx - capW / 2).toFixed(1)}" y="${capTop.toFixed(1)}" width="${capW.toFixed(1)}" height="${(profile.cap.height * s).toFixed(1)}" rx="3" fill="#0f0f10" fill-opacity=".88" stroke="#ede8df" stroke-opacity=".7" stroke-width="1.2"/>`;
-  return svg;
-}
-
-function build(slug) {
+/** The liquid: one wavering surface polygon over a deep amber body, plus a bright meniscus line. */
+function build() {
   overlay?.remove();
-  const brand = bySlug[slug];
   overlay = document.createElement('div');
   overlay.className = 'wipe';
   overlay.setAttribute('aria-hidden', 'true');
-  overlay.style.setProperty('--wipe', brand?.tint || '#B39562');
-  silhouette = silhouetteSvg(slug);
-  const line = document.createElement('span');
-  line.className = 'wipe__line';
-  overlay.append(silhouette, line);
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('class', 'wipe__svg');
+  svg.innerHTML = `<defs>
+    <linearGradient id="wipe-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b45a"/><stop offset=".18" stop-color="#d8892b"/><stop offset=".7" stop-color="#9a5516"/><stop offset="1" stop-color="#4d2a0b"/></linearGradient>
+    <linearGradient id="wipe-sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff0c8" stop-opacity="0"/><stop offset=".5" stop-color="#fff0c8" stop-opacity=".85"/><stop offset="1" stop-color="#fff0c8" stop-opacity="0"/></linearGradient>
+  </defs>
+  <path class="wipe__body" fill="url(#wipe-body)"/>
+  <path class="wipe__sheen" fill="none" stroke="url(#wipe-sheen)" stroke-width=".35" vector-effect="non-scaling-stroke"/>`;
+  overlay.appendChild(svg);
+  const body = svg.querySelector('.wipe__body');
+  const sheen = svg.querySelector('.wipe__sheen');
+  paint = (level, phase) => {
+    const surf = 114 - 128 * level; // below the screen at 0, above it at 1
+    const amp = 4.5 * Math.sin(Math.PI * Math.min(1, Math.max(0, level))) + 0.4;
+    let top = '';
+    for (let i = 0; i <= 24; i++) {
+      const x = i * 4.1667;
+      const y = surf + amp * Math.sin(x * 0.085 + phase) + amp * 0.45 * Math.sin(x * 0.19 - phase * 1.3);
+      top += `${i ? ' L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`;
+    }
+    sheen.setAttribute('d', top);
+    body.setAttribute('d', `${top} L100,120 L0,120 Z`);
+  };
   document.body.appendChild(overlay);
   return overlay;
 }
 
+const reveal = () => document.documentElement.classList.remove('hd-arriving');
+
 export const transition = {
-  /** @param {string} href @param {string} [slug] brand whose tint and bottle the wipe carries @returns {Promise<void>} */
-  leave(href, slug) {
-    const target = slug || slugFromHref(href);
-    if (reducedMotion || leaving || !target || !bySlug[target]) { location.assign(href); return Promise.resolve(); }
+  /** @param {string} href @returns {Promise<void>} */
+  leave(href) {
+    if (leaving) return Promise.resolve();
     leaving = true;
-    build(target);
+    build();
     return new Promise((resolve) => {
       let went = false;
-      const go = () => { if (went) return; went = true; store.set(target); location.assign(href); resolve(); };
-      const safety = setTimeout(go, 2600);
-      gsap.timeline({ onComplete: () => { clearTimeout(safety); go(); } })
-        .fromTo(overlay, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.95, ease: 'expo.inOut' })
-        .fromTo(silhouette, { yPercent: 14, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.7, ease: 'power3.out' }, 0.3)
-        .to({}, { duration: 0.12 });
+      const go = () => { if (went) return; went = true; store.set('1'); location.assign(href); resolve(); };
+      const safety = setTimeout(go, 2000);
+      const done = () => { clearTimeout(safety); go(); };
+      if (reducedMotion) {
+        overlay.classList.add('wipe--fade');
+        gsap.fromTo(overlay, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'none', onComplete: done });
+        return;
+      }
+      const s = { p: 0, ph: 0 };
+      paint(0, 0);
+      gsap.to(s, { p: 1, ph: 5, duration: FILL_S, ease: 'power2.in', onUpdate: () => paint(s.p, s.ph), onComplete: () => { paint(1, s.ph); setTimeout(done, 40); } });
     });
   },
-  /** Opens the wipe on the destination page. Resolves early so the page can start under the opening wipe. @returns {Promise<void>} */
+  /** Opens the wipe on the destination page. Resolves early so the page can start under the draining liquid. @returns {Promise<void>} */
   arrive() {
+    if (arriving) return arriving;
     const slug = store.get();
     store.clear();
-    if (!overlay && !slug) return Promise.resolve();
-    if (!overlay) build(slug);
-    if (reducedMotion) { overlay.remove(); overlay = null; document.documentElement.classList.remove('hd-arriving'); return Promise.resolve(); }
+    if (!overlay && !slug) { reveal(); return (arriving = Promise.resolve()); }
+    if (gateOpen()) { overlay?.remove(); overlay = null; reveal(); return (arriving = Promise.resolve()); } // never over the age gate
+    if (!overlay) build();
     const el = overlay;
-    return new Promise((resolve) => {
-      gsap.timeline({ onComplete: () => { el.remove(); if (overlay === el) overlay = null; } })
-        .set(el, { clipPath: 'inset(0% 0% 0% 0%)' })
-        .call(() => document.documentElement.classList.remove('hd-arriving'), null, 0)
-        .to(silhouette, { yPercent: -10, opacity: 0, duration: 0.55, ease: 'power3.in' }, 0.12)
-        .to(el, { clipPath: 'inset(0% 0% 100% 0%)', duration: 0.95, ease: 'expo.inOut' }, 0.25)
-        .call(resolve, null, 0.6);
+    const finish = () => { el.remove(); if (overlay === el) overlay = null; arriving = null; };
+    arriving = new Promise((resolve) => {
+      if (reducedMotion) {
+        el.classList.add('wipe--fade');
+        gsap.set(el, { opacity: 1 });
+        reveal();
+        gsap.to(el, { opacity: 0, duration: 0.24, ease: 'none', onComplete: finish });
+        setTimeout(resolve, 100);
+        return;
+      }
+      const s = { p: 1, ph: 5 };
+      paint(1, 5);
+      reveal(); // the css cover gives way to the identical svg liquid
+      gsap.to(s, { p: 0, ph: 9, duration: DRAIN_S, ease: 'power2.out', delay: 0.05, onUpdate: () => paint(s.p, s.ph), onComplete: finish });
+      setTimeout(resolve, 280);
     });
+    return arriving;
   },
 };
+
+// internal page-to-page links (home <-> brand pages) pour; same-page anchors, new tabs and modified clicks do not
+function onClick(e) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest?.('a[href]');
+  if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+  const url = new URL(a.href, location.href);
+  if (url.origin !== location.origin) return;
+  const norm = (p) => p.replace(/index\.html$/, '').replace(/\/$/, '');
+  if (norm(url.pathname) === norm(location.pathname)) return;
+  if (!/^\/(?:brands\/[a-z-]+\.html)?$/.test(url.pathname.replace(/index\.html$/, ''))) return; // only home and brand pages
+  e.preventDefault();
+  transition.leave(url.pathname + url.search + url.hash);
+}
 
 export function initTransition() {
   // coming back through the bfcache must never show a stale wipe
   const onShow = (e) => {
     if (!e.persisted) return;
-    leaving = false;
-    overlay?.remove();
-    overlay = null;
-    store.clear();
-    document.documentElement.classList.remove('hd-arriving');
+    leaving = false; arriving = null;
+    overlay?.remove(); overlay = null;
+    store.clear(); reveal();
   };
   window.addEventListener('pageshow', onShow);
+  document.addEventListener('click', onClick);
 
-  // an arriving page is covered at once (before any module starts), then arrive() opens it.
-  const slug = store.get();
-  if (slug && bySlug[slug] && !reducedMotion) {
-    build(slug);
-    gsap.set(overlay, { clipPath: 'inset(0% 0% 0% 0%)' });
+  // an arriving page is covered at once (before any module starts), then arrive() opens it
+  if (store.get() && !gateOpen()) {
+    build();
+    paint(1, 5);
     // the home page has no arrive() call in its bootstrap: open the wipe on load
     if (!document.body.dataset.brand) window.addEventListener('load', () => transition.arrive(), { once: true });
   } else {
-    store.clear();
+    store.clear(); reveal();
   }
-  return createStub({ dispose() { window.removeEventListener('pageshow', onShow); } });
+  return createStub({ dispose() { window.removeEventListener('pageshow', onShow); document.removeEventListener('click', onClick); } });
 }
