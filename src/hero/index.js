@@ -326,6 +326,7 @@ export function initHero({ lenis = null } = {}) {
   addEventListener('resize', onResize);
   document.fonts?.ready.then(() => measure());
 
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('pourrender')) import('../fx/pour/render.js').then((m) => m.setupPourRender());
   if (import.meta.env.DEV) {
     window.__hero = { apply, play, seek(tt) { tween?.kill(); tween = null; clearTimeout(holdTimer); apply(tt); }, finish, get t() { return t; }, get state() { return state; }, stage, T, scale };
   }

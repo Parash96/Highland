@@ -21,7 +21,7 @@ export async function createGlassScene(THREE, renderer) {
   scene.environmentIntensity = 0.75;
   // cold light: a strong backlight behind the glass, a soft cool key from the upper left, a faint warm fill
   // from the bar (the oak bar's amber, so the glass belongs to the room)
-  const back = new THREE.DirectionalLight(0xdcecff, 2.6); back.position.set(0.4, 1.6, -4);
+  const back = new THREE.DirectionalLight(0xdcecff, 1.3); back.position.set(0.4, 1.2, -4);
   const key = new THREE.DirectionalLight(0xe8f1ff, 1.1); key.position.set(-3, 4, 4);
   const warm = new THREE.DirectionalLight(0xffc68a, 0.35); warm.position.set(4, 0.5, 2);
   scene.add(back, key, warm, new THREE.AmbientLight(0xbfd4ea, 0.05));
@@ -44,7 +44,10 @@ export async function createGlassScene(THREE, renderer) {
   gm.blendDst = THREE.OneMinusSrcAlphaFactor;
   gm.premultipliedAlpha = false;
   gm.customProgramCacheKey = () => 'hd-pour-glass';
-  gm.envMapIntensity = 0.7; // the studio strips read as neon rings on a black stage at full strength
+  gm.envMapIntensity = 0.6;
+  // finer frost: smaller beads, flatter, so it reads as a chilled glass rather than rain on a window
+  condensation.normalMap.repeat.set(2.2, 2.2); condensation.roughnessMap.repeat.set(2.2, 2.2);
+  gm.normalScale.set(0.28, 0.28); // the studio strips read as neon rings on a black stage at full strength
   const body = new THREE.Color('#EEF2F4').multiplyScalar(0.025);
   gm.userData.body.value.copy(body);
 
@@ -72,9 +75,10 @@ export async function createGlassScene(THREE, renderer) {
   let view = { w: 1, h: 1 };
   let g = glassRect(1, 1);
   const camDir = new THREE.Vector3();
-  function resize(w, h) {
+  /** rect: where the glass stands (defaults to the hero layout's glassRect) */
+  function resize(w, h, rect = null) {
     view = { w, h };
-    g = glassRect(w, h);
+    g = rect || glassRect(w, h);
     camera.aspect = w / h;
     // the camera frames the glass so it stands at glassRect(): its height in px sets the distance, a view
     // offset moves it to its place on screen

@@ -5,9 +5,9 @@ import { lerp, inOut, ramp, TILT, T, tiltAt } from './timeline.js';
 /** Glass placement on screen (its base centre and height), shared by the WebGL glass and the lite frames. */
 export function glassRect(vw, vh) {
   const portrait = vw / vh < 0.9;
-  const h = portrait ? Math.min(vh * 0.2, vw * 0.4) : Math.min(vh * 0.27, 300);
-  const cx = vw * (portrait ? 0.46 : 0.47);
-  const base = vh * (portrait ? 0.8 : 0.86);
+  const h = portrait ? Math.min(vh * 0.18, vw * 0.36) : Math.min(vh * 0.27, 300);
+  const cx = vw * (portrait ? 0.44 : 0.47);
+  const base = vh * (portrait ? 0.76 : 0.86);
   return { cx, base, h, w: h * (1.0 / 0.95), top: base - h, portrait };
 }
 
@@ -32,12 +32,12 @@ export function arcSlots(vw, vh, split = 0) {
     const left = i < 3;
     const j = left ? 2 - i : i - 3; // 0 = nearest the glass
     const side = left ? -1 : 1;
-    const inner = portrait ? g.w * 0.62 : g.w * 0.95 + vw * 0.05;
-    const step = portrait ? vw * 0.085 : Math.min(vw * 0.085, 135);
+    const inner = portrait ? g.w * 0.5 + vw * 0.06 : g.w * 0.95 + vw * 0.05;
+    const step = portrait ? vw * 0.1 : Math.min(vw * 0.085, 135);
     const k = j / 2; // 0..1 outward
-    const sx = g.cx + side * (inner + j * step + k * k * step * 0.35);
+    const sx = (portrait ? vw / 2 : g.cx) + side * (inner + j * step + k * k * step * 0.35);
     const sy = (portrait ? vh * 0.93 : vh * 0.925) - k * k * rise * 1.25 - k * rise * 0.35;
-    const splitP = { x: sx, y: sy, s: (portrait ? 0.82 : 0.9) - 0.16 * k, z: 10 - j * 3 };
+    const splitP = { x: sx, y: portrait ? vh * 0.975 - k * k * rise - k * rise * 0.3 : sy, s: (portrait ? 0.62 : 0.9) - 0.16 * k, z: 10 - j * 3 };
     out.push({
       x: lerp(rest.x, splitP.x, split),
       // the bottles lift a touch as they travel, so the move reads as carried, not slid
@@ -65,12 +65,12 @@ const rot = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) +
  */
 export function bottlePose(t, slot, b, vw, vh, home = slot) {
   const g = glassRect(vw, vh);
-  const H = Math.min(b.native, g.portrait ? vh * 0.33 : Math.min(vh * 0.44, 420));
+  const H = Math.min(b.native, g.portrait ? Math.min(vh * 0.25, vw * 0.52) : Math.min(vh * 0.44, 420));
   const W = H * (b.w / b.h);
   // the lip, relative to the bottle's centre, at display size
   const lip0 = [(b.lip[0] / b.w - 0.5) * W, (b.lip[1] / b.h - 0.5) * H];
   // where the lip must be at full tilt: over the glass, a little right of centre
-  const lipT = [g.cx + g.w * 0.16, g.top - g.h * (g.portrait ? 0.5 : 0.62)];
+  const lipT = [g.cx + g.w * (g.portrait ? 0.04 : 0.16), g.top - g.h * (g.portrait ? 0.45 : 0.62)];
   const full = -TILT; // counter-clockwise (CSS rotate is clockwise-positive)
   const rl = rot(lip0, full);
   const ready = [lipT[0] - rl[0], lipT[1] - rl[1]]; // centre that puts the lip there at full tilt

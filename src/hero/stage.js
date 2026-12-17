@@ -223,6 +223,7 @@ export function mountStage(host, opts = {}) {
     const flat = new THREE.Camera();
 
     const glass = await createGlassScene(THREE, renderer);
+    if (import.meta.env.DEV) window.__glass = glass;
     if (disposed) { glass.dispose(); h.release(); return null; }
 
     const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
