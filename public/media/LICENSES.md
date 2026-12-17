@@ -17,3 +17,13 @@ All items fetched directly (no hotlinking) on 2026-12-16. Files are re-encoded (
 | loops/highlander.mp4, posters/highlander.webp | https://mixkit.co/free-stock-video/gin-with-ice-and-lime-close-up-26247/ | https://assets.mixkit.co/videos/26247/26247-720.mp4 | Mixkit | Mixkit Stock Video Free License, https://mixkit.co/license/#videoFree (commercial use, no attribution required) |
 | loops/virgin.mp4, posters/virgin.webp | https://mixkit.co/free-stock-video/honey-dipper-coming-out-of-a-glass-vase-with-honey-2801/ | https://assets.mixkit.co/videos/2801/2801-720.mp4 | Mixkit | Mixkit Stock Video Free License, https://mixkit.co/license/#videoFree (commercial use, no attribution required) |
 | loops/challenger.mp4, posters/challenger.webp | https://mixkit.co/free-stock-video/smoking-cocktail-glass-22850/ | https://assets.mixkit.co/videos/22850/22850-720.mp4 | Mixkit | Mixkit Stock Video Free License, https://mixkit.co/license/#videoFree (commercial use, no attribution required) |
+
+## v2 additions (2026-12-17)
+
+| File | Source page | Exact file URL fetched | Author | Licence |
+|---|---|---|---|---|
+| loops/oakbar.mp4, posters/oakbar.webp | https://mixkit.co/free-stock-video/beer-bar-atmosphere-8711/ | https://assets.mixkit.co/videos/8711/8711-720.mp4 | Mixkit | Mixkit Stock Video Free License, https://mixkit.co/license/#videoFree. Cropped to the empty top-left bokeh area, defocused, darkened (highlights capped near 35%), 5 s boomerang to a 10 s seamless loop, no audio. Interim plate: a cleaner dark-oak-counter clip would be better. |
+
+### Bottle photos (bottles/*.webp, bottles/manifest.json)
+
+Product photos are the client's own official artwork, taken from ICTC / Highland Distillery pages (ictc.com.np line-up and poster images, local reference copies in assets/brand/hd-candidates/), cut out and sharpened only (no AI generation, no AI upscaling, labels and marks unaltered). Copyright and trademarks remain with ICTC Pvt. Ltd. / Highland Distillery Pvt. Ltd. The client must approve their use before anything goes live. The Highlander and Yeti clear-glass transparency is estimated from white or blue-background renders; both are flagged "needs_client_photo" in the manifest. Per-file sources and sizes are in bottles/manifest.json.
