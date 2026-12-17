@@ -71,13 +71,14 @@ void main() {
   vec2 p = vec2(vUv.x, 1.0 - vUv.y) * uRes;
   vec2 q = p / 260.0;
   float n = fbm(q + vec2(uTime * 0.018, -uTime * 0.011) + fbm(q * 0.7 + uTime * 0.025));
-  float smoke = smoothstep(0.28, 0.9, n);
+  float smoke = smoothstep(0.38, 0.95, n);
   vec3 light = coneLight(p);
   // the warm spot on the word: a soft pool, the smoke lit inside it
   float sd = length((p - uSpot) / vec2(uSpotR * 1.6, uSpotR));
   vec3 spot = uSpotCol * exp(-sd * sd * 1.6);
-  vec3 col = light * (0.12 + 0.95 * smoke) + spot * (0.5 + 0.6 * smoke) + vec3(0.03, 0.025, 0.021) * smoke * uHaze;
-  gl_FragColor = vec4(col, 0.0); // pure light: added over the page behind (premultiplied, alpha 0)
+  vec3 col = light * (0.18 + 0.9 * smoke) + spot * (0.5 + 0.7 * smoke) + vec3(0.035, 0.03, 0.025) * smoke * uHaze;
+  // the values above are authored as display (sRGB-like) light; the composer works in linear, so decode them
+  gl_FragColor = vec4(pow(col, vec3(2.2)), 0.0); // pure light: added over the page behind (premultiplied, alpha 0)
 }`;
 
 const dustVert = /* glsl */`
@@ -97,7 +98,7 @@ varying float vA;
 void main() {
   float d = length(gl_PointCoord - 0.5);
   float a = (1.0 - smoothstep(0.1, 0.5, d)) * vA;
-  gl_FragColor = vec4(vec3(1.0, 0.86, 0.66) * a, 0.0);
+  gl_FragColor = vec4(pow(vec3(1.0, 0.86, 0.66) * a, vec3(2.2)), 0.0);
 }`;
 
 /**
@@ -256,7 +257,7 @@ export function mountStage(host, opts = {}) {
       // the warm pool follows the word up as it docks, and lets the glass take the light
       spot.set(marks.word[0], marks.word[1]);
       hazeMat.uniforms.uSpotR.value = marks.wordW * lerp(0.42, 0.3, st.word);
-      const k = lerp(0.22, 0.1, st.word);
+      const k = lerp(0.2, 0.08, st.word);
       hazeMat.uniforms.uSpotCol.value.set(0.95 * k, 0.72 * k, 0.48 * k);
       glass.update(seq.t, clock, seq.bottle);
       glassPass.enabled = glass.visible;
@@ -279,7 +280,7 @@ export function mountStage(host, opts = {}) {
     const apexes = [[w * 0.5, -h * 0.12], [w * 0.08, -h * 0.08], [w * 0.92, -h * 0.08]];
     const sway = still ? [0, 0] : [Math.sin(clock * 0.11), Math.sin(clock * 0.083 + 2.1)];
     const aims = [target, [w * (0.26 + 0.07 * sway[0]), h], [w * (0.74 + 0.07 * sway[1]), h]];
-    const cols = [[0.3, 0.225, 0.145], [0.07, 0.053, 0.037], [0.07, 0.053, 0.037]];
+    const cols = [[0.42, 0.335, 0.24], [0.13, 0.1, 0.07], [0.13, 0.1, 0.07]];
     for (let i = 0; i < 3; i++) {
       cone.uApex.value[i].set(apexes[i][0], apexes[i][1]);
       cone.uDir.value[i].set(aims[i][0] - apexes[i][0], aims[i][1] - apexes[i][1]).normalize();
