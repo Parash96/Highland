@@ -130,11 +130,23 @@ export function mountStage(host, opts = {}) {
   const t0 = performance.now();
 
   // ---------------------------------------------------------------- the oak bar (the pour's backdrop)
+  // preloading keeps everything out of the page (an invisible plate in the DOM would still be taken as the LCP);
+  // the plate is attached only once the crossfade starts, which is after the visitor's scroll
+  let warm = null;
+  function warmBar() {
+    if (warm) return;
+    warm = new Image(); warm.decoding = 'async'; warm.src = `${BASE}media/posters/oakbar.webp`;
+    if (!still && !saveData) makeVideo();
+  }
   function loadBar() {
     if (bar.dataset.loaded) return;
     bar.dataset.loaded = '1';
     poster.src = `${BASE}media/posters/oakbar.webp`;
     if (still || saveData) return;
+    if (!video) makeVideo();
+    if (video) plate.appendChild(video);
+  }
+  function makeVideo() {
     video = document.createElement('video');
     video.className = 'hs__video';
     Object.assign(video, { muted: true, loop: true, playsInline: true, preload: 'auto', disablePictureInPicture: true });
@@ -142,7 +154,6 @@ export function mountStage(host, opts = {}) {
     video.src = `${BASE}media/loops/oakbar.mp4`;
     video.addEventListener('playing', () => bar.classList.add('is-playing'), { once: true });
     video.addEventListener('error', () => { video?.remove(); video = null; });
-    plate.appendChild(video);
   }
   // the plate is placed so the glass stands on the counter: the counter's surface (COUNTER of the frame's
   // height) meets the glass base, and the frame always reaches the bottom of the screen
@@ -260,15 +271,33 @@ export function mountStage(host, opts = {}) {
       hazeMat.uniforms.uSpotR.value = marks.wordW * lerp(0.42, 0.3, st.word);
       const k = lerp(0.2, 0.08, st.word);
       hazeMat.uniforms.uSpotCol.value.set(0.95 * k, 0.72 * k, 0.48 * k);
+      const _a = performance.now();
       glass.update(seq.t, clock, seq.bottle);
       glassPass.enabled = glass.visible;
+      const _b = performance.now();
       composer.render();
+      const _c = performance.now();
+      if (import.meta.env.DEV && _c - _a > 25) console.info('hero frame', seq.t.toFixed(2), 'update', (_b - _a).toFixed(0), 'render', (_c - _b).toFixed(0), renderer.info.programs.length);
     }
     resize();
     return {
       canvas, THREE, renderer, resize, render, glass,
       // compile everything now, off the scroll path
-      async warm() { try { glass.update(2.6, 0, null); await renderer.compileAsync?.(glass.scene, glass.camera); glass.update(seq.t, 0, seq.bottle); } catch { /* compiled on first draw */ } },
+      // compile everything now, off the scroll path: every part shown, into the composer's own (linear) target, since
+      // the program variant depends on the target; then render one hidden frame so the transmission target exists
+      async warm() {
+        try {
+          glass.update(2.6, 0, null);
+          const hidden = [];
+          glass.scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+          renderer.setRenderTarget(composer.readBuffer);
+          await renderer.compileAsync?.(glass.scene, glass.camera);
+          renderer.render(glass.scene, glass.camera);
+          renderer.setRenderTarget(null);
+          hidden.forEach((o) => { o.visible = false; });
+          glass.update(seq.t, 0, seq.bottle);
+        } catch { /* compiled on first draw */ }
+      },
       dispose() { glass.dispose(); noise.dispose(); hazeMat.dispose(); dustMat.dispose(); dg.dispose(); haze.geometry.dispose(); composer.dispose?.(); h.release(); },
     };
   }
@@ -347,7 +376,7 @@ export function mountStage(host, opts = {}) {
       root.style.setProperty('--seq-word', st.word.toFixed(4));
     },
     /** idle: preload the oak bar's poster (and video on desktop) so the crossfade never waits */
-    preload() { loadBar(); },
+    preload() { warmBar(); },
     setProgress() {},
     dispose() {
       disposed = true; running = false;

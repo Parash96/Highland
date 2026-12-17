@@ -52,7 +52,8 @@ export function arcSlots(vw, vh, split = 0) {
 /** The arc bottles' display height in px (before the per-slot depth scale), within the native ceiling. */
 export function arcHeight(vw, vh, native) {
   const portrait = vw / vh < 0.9;
-  const want = portrait ? Math.min(vh * 0.2, vw * 0.5) : Math.min(vh * 0.33, 320);
+  // phones: the bottles stay smaller than the word (the word is the LCP)
+  const want = portrait ? Math.min(vh * 0.18, vw * 0.42) : Math.min(vh * 0.33, 320);
   return Math.min(want, native);
 }
 

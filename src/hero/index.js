@@ -54,7 +54,8 @@ export function initHero({ lenis = null } = {}) {
   arcHost.setAttribute('role', 'group');
 
   // the L slot: a glow behind it, and a baseline marker (to stand the bottle on the baseline at cap height)
-  slotEl.insertAdjacentHTML('afterbegin', '<span class="hw__glow" aria-hidden="true"></span>');
+  row.insertAdjacentHTML('afterbegin', '<span class="hw__glow" aria-hidden="true"></span>'); // placed on the L by measure()
+  const glow = row.querySelector('.hw__glow');
   slotEl.insertAdjacentHTML('beforeend', '<b class="hw__base" aria-hidden="true"></b>');
   const base = slotEl.querySelector('.hw__base');
   const Lglyph = slotEl.querySelector('i');
@@ -111,6 +112,8 @@ export function initHero({ lenis = null } = {}) {
       // the narrower bottle-L: the letters either side close in by half the difference (transforms, no reflow)
       row.style.setProperty('--close', `${Math.max(0, (lr.width - w) / 2 - fs * 0.02).toFixed(1)}px`);
     }
+    glow.style.setProperty('--gx', `${(lr.left - wr.left + lr.width / 2).toFixed(1)}px`);
+    glow.style.setProperty('--gy', `${(lr.top - wr.top + lr.height * 0.46).toFixed(1)}px`);
     wordBox = { cx: wr.left - hr.left + wr.width / 2, cy: wr.top - hr.top + wr.height / 2, w: wr.width };
     const portrait = view.w / view.h < 0.9;
     // docked: the word sits small at the top, under the nav, like the name over a serve
@@ -175,9 +178,9 @@ export function initHero({ lenis = null } = {}) {
     const order = [2, 3, 1, 4, 0, 5].map((i) => items[i]).filter(Boolean);
     tl.add(() => root.classList.add('is-in'), 0)
       .fromTo(order, { opacity: 0, '--rise': '16px' }, { opacity: 1, '--rise': '0px', duration: 1.4, ease: 'power3.out', stagger: 0.09 }, 0.35)
-      .fromTo(slotEl.querySelector('.hw__glow'), { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.9, ease: 'power2.out' }, 1.15)
+      .fromTo(glow, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.9, ease: 'power2.out' }, 1.15)
       .add(() => root.classList.add('is-bottle'), 1.7) // the photo fades up with a light sweep (CSS)
-      .to(slotEl.querySelector('.hw__glow'), { opacity: 0.4, duration: 1.4, ease: 'power2.inOut' }, 2.4)
+      .to(glow, { opacity: 0.4, duration: 1.4, ease: 'power2.inOut' }, 2.4)
       .fromTo(deva, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 1.4, ease: 'power3.out', clearProps: 'y' }, 1.5)
       .fromTo(cue, { opacity: 0 }, { opacity: 1, duration: 1.2, ease: 'power2.out' }, 2.6)
       .add(() => root.classList.add('is-lset'), 2.7); // the typographic L hands the slot to the bottle (after it is fully in)
@@ -266,9 +269,16 @@ export function initHero({ lenis = null } = {}) {
       setTimeout(done, 900);
     }
   }
+  // calm(): resolves when no sequence is running, so heavy work elsewhere (a lazy section's WebGL context) never lands
+  // inside the pour or the glide
+  let calmWaiters = [];
+  const busy = () => state === 'playing' || state === 'holding' || state === 'gliding';
+  const calm = () => (busy() ? new Promise((r) => calmWaiters.push(r)) : Promise.resolve());
   function release() {
     if (state === 'played') return;
     state = 'played';
+    const w = calmWaiters; calmWaiters = [];
+    setTimeout(() => w.forEach((r) => r()), 400); // let the landing frames run first
     skip.hidden = true;
     lock(false);
     if (document.activeElement === skip) document.getElementById('house')?.focus?.({ preventScroll: true });
@@ -340,6 +350,8 @@ export function initHero({ lenis = null } = {}) {
     start() { stage.start(); },
     stop() { stage.stop(); },
     setProgress() {},
+    calm,
+    busy,
     dispose() {
       lock(false); tween?.kill(); clearTimeout(holdTimer);
       removeEventListener('wheel', onWheel, { capture: true });

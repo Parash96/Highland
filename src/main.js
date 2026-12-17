@@ -29,9 +29,10 @@ initSplitFlap();
 
 // Gate, hero and house stay synchronous and in this order (the gate-to-hero hand-off depends on it).
 // v2-front: the hero (src/hero) holds the page for its one-gesture pour and glides to The House through Lenis.
+const hero = initHero({ lenis });
 const modules = [
   initGate(),
-  initHero({ lenis }),
+  hero,
   initHouse(),
   initTransition(),
   initNav(),
@@ -70,6 +71,12 @@ function settleLayout() {
 }
 
 function build(spec) {
+  if (!pending.has(spec.id)) return;
+  // v2-front: never inside the hero's pour or its glide to The House (the Range ring's WebGL context costs a long task)
+  if (hero.busy?.()) { hero.calm().then(() => buildNow(spec)); return; }
+  buildNow(spec);
+}
+function buildNow(spec) {
   if (!pending.delete(spec.id)) return;
   const root = document.getElementById(spec.id);
   if (!root) return;
