@@ -252,6 +252,7 @@ export function initHero({ lenis = null } = {}) {
       root.classList.add('is-still-pour');
       apply(T.end);
       state = 'played';
+      restWhenAway(); // back at the top later: the bottle-L at rest, no pour still
       return;
     }
     lock(true);

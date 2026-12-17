@@ -85,9 +85,20 @@ export function probeGpu(renderer) {
   return perfTier;
 }
 
-/** Cheap WebGL presence check (no context is created). */
+/** WebGL check: the API exists AND a context can really be made (blocklisted GPUs, disabled hardware acceleration
+ *  and policy-disabled WebGL all expose the API but refuse a context, which made three log console errors). Probed
+ *  once with a throwaway canvas, released at once. */
+let glProbe;
 export function webglAvailable() {
-  return typeof window.WebGLRenderingContext !== 'undefined' || typeof window.WebGL2RenderingContext !== 'undefined';
+  if (glProbe !== undefined) return glProbe;
+  if (typeof window.WebGLRenderingContext === 'undefined' && typeof window.WebGL2RenderingContext === 'undefined') return (glProbe = false);
+  try {
+    const c = document.createElement('canvas');
+    const g = c.getContext('webgl2') || c.getContext('webgl');
+    glProbe = !!g;
+    g?.getExtension?.('WEBGL_lose_context')?.loseContext();
+  } catch { glProbe = false; }
+  return glProbe;
 }
 
 /** Skip three's synchronous shader-error check in production. */
