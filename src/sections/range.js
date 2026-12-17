@@ -1,226 +1,481 @@
-// The Range (owned by P1-sections). A pinned horizontal road with six bottle slots (GNR home/live.js pattern).
-// - Road mode: scroll drives the track sideways; the slot nearest the centre is "focused": its bottle gets
-//   setActive(true), a brand-tint glow fades in behind it and its caption lights up. Backdrop: ridgeParallax.
-// - List mode: a plain vertical, tab-able list. Used under reduced motion, or on demand ("View as list").
-// - Keyboard: focusing a slot scrolls the road to it. Clicking a slot runs transition.leave(href, slug).
-import { gsap, ScrollTrigger } from '../lib/smooth.js';
-import { reducedMotion, lite } from '../lib/env.js';
+// The Range (owned by v2-sections): a draggable 3D bottle ring (ported from gnr-concept three/ring.js and restyled for
+// luxury: slow, warm, restrained). The six real bottle cut-outs stand on a ring as camera-facing billboards with depth
+// fog, a floor reflection, and a warm light pool under the front bottle. Drag or swipe with inertia, it snaps to a
+// bottle, arrow keys / Home / End turn it, Enter opens the front one. Each bottle links to its brand page.
+// Lite tier (phones, weak GPUs, reduced motion, or no free canvas): a horizontal snap scroller of the same bottles.
+// Canvas budget: one canvas, acquired through renderer.js ('range-ring'), released on dispose.
+import { gsap } from '../lib/smooth.js';
+import { reducedMotion, perfTier } from '../lib/env.js';
 import { createStub } from '../lib/contract.js';
 import { brands } from '../data/brands.js';
 import { range as copy } from '../data/copy.js';
-import { mountBottle } from '../three/bottle.js';
+import { acquireRenderer } from '../three/renderer.js';
 import { mountScene } from '../fx/index.js';
 import { transition } from './transition.js';
-import { h, clamp, lifecycle } from './util.js';
+import { h, lifecycle } from './util.js';
 
-// glows are fills, so the darker tints get a lifted twin that still reads on ink
-const GLOW = { yeti: '#4a6ee0', challenger: '#2f8f5d', highlander: '#2aa8e8' };
+const BASE = `${import.meta.env.BASE_URL || '/'}media/bottles/`.replace(/\/{2,}/g, '/');
+const TAU = Math.PI * 2;
+const wrap = (a) => ((a % TAU) + TAU + Math.PI) % TAU - Math.PI; // to [-PI, PI)
+const N = brands.length;
+const STEP = TAU / N;
 const pad = (n) => String(n).padStart(2, '0');
+const imgSrc = (b) => `${BASE}${b.slug}.webp`;
+const imgSrc1x = (b) => `${BASE}${b.slug}@1x.webp`; // phone-size cut-out (the scroller never shows a bottle above its native height)
+const catLine = (b) => `${b.category}${b.abv ? ` · ${b.abv}%` : ''}`;
 
 export function initRange(root = document.getElementById('range')) {
   if (!root) return createStub();
 
-  // ---------------- build ----------------
+  // ---------------- build the stage ----------------
   root.textContent = '';
   root.classList.add('range--js');
 
-  const pin = h('div', 'range__pin');
+  const stage = h('div', 'range__stage');
   const sceneHost = h('div', 'scene range__scene');
   sceneHost.setAttribute('aria-hidden', 'true');
-  const glows = h('div', 'range__glows');
-  glows.setAttribute('aria-hidden', 'true');
-  const glowEls = brands.map((b) => {
-    const g = h('i', 'range__glow');
-    g.style.setProperty('--glow', GLOW[b.slug] || b.tint);
-    glows.appendChild(g);
-    return g;
-  });
 
   const head = h('div', 'container range__head');
-  const titleBox = h('div', 'range__title');
-  titleBox.append(h('p', 'label', copy.label));
+  const label = h('p', 'label', copy.label);
   const title = h('h2', '', copy.heading);
   title.id = 'range-title';
-  titleBox.appendChild(title);
-  const side = h('div', 'range__side');
-  const toggle = h('button', 'range__toggle label', 'View as list');
-  toggle.type = 'button';
-  toggle.setAttribute('aria-pressed', 'false');
-  side.append(h('p', 'lede', copy.intro), toggle);
-  head.append(titleBox, side);
+  head.append(label, title, h('p', 'lede', copy.intro));
 
-  const viewport = h('div', 'range__viewport');
-  const track = h('ol', 'range__track');
-  track.setAttribute('aria-label', copy.heading);
+  const body = h('div', 'range__body'); // holds either the ring or the scroller
+  stage.append(sceneHost, head, body);
+  root.appendChild(stage);
+  root.setAttribute('aria-labelledby', 'range-title');
 
-  const items = brands.map((b, i) => {
-    const li = h('li', 'range__item');
-    li.dataset.brand = b.slug;
-    li.dataset.index = String(i);
-    const a = h('a', 'range__link');
-    a.href = `/brands/${b.slug}.html`;
-    a.dataset.brandLink = b.slug;
-    a.setAttribute('aria-label', `${b.name}, ${b.category}${b.abv ? `, ${b.abv}%` : ''}. ${copy.cta}`); // F8: starts with the visible name
-    const slot = h('div', 'range__bottle');
-    slot.dataset.bottleSlot = b.slug;
-    const cap = h('div', 'range__caption');
-    const cat = h('p', 'range__cat', `${b.category}${b.abv ? ` · ${b.abv}%` : ''}`);
-    const name = h('h3', 'range__name', b.name);
-    const deva = h('p', 'range__deva deva', b.devanagari);
-    deva.lang = 'ne';
-    const myth = h('p', 'range__myth', b.myth.line);
-    if (b.myth.placeholder) myth.dataset.placeholder = '';
-    const cta = h('span', 'range__cta label', copy.cta);
-    cap.append(cat, name, deva, myth, cta);
-    a.append(slot, cap);
-    li.appendChild(a);
-    track.appendChild(li);
-    return li;
-  });
-  viewport.appendChild(track);
-
-  const hud = h('div', 'container range__hud');
-  hud.setAttribute('aria-hidden', 'true');
-  const count = h('p', 'range__count');
-  const cur = h('b', '', '01');
-  count.append(cur, ` / ${pad(brands.length)}`);
-  const bar = h('div', 'range__bar');
-  const fill = h('i', 'range__fill');
-  bar.appendChild(fill);
-  brands.forEach((_, i) => { const t = h('span', 'range__tick'); t.style.left = `${(i / (brands.length - 1)) * 100}%`; bar.appendChild(t); });
-  const hint = h('p', 'range__hint label', 'Scroll to travel');
-  hud.append(count, bar, hint);
-
-  pin.append(sceneHost, glows, head, viewport, hud);
-  root.appendChild(pin);
-
-  // ---------------- mount bottles + scene ----------------
-  const handles = brands.map((b, i) => mountBottle(items[i].querySelector('[data-bottle-slot]'), b.slug, { interactive: true, quality: lite ? 'lite' : 'full' }));
   const scene = mountScene(sceneHost, 'video:range');
-  const live = lifecycle(root, [scene, ...handles]);
+  const live = lifecycle(root, [scene]);
 
-  // ---------------- focus + progress ----------------
-  let active = -1;
-  let mode = 'list';
-  let tween = null;
-  let ctx = null;
+  // the caption block (shared by the ring): the front bottle's name, line and link
+  const caption = h('div', 'range__caption');
+  const capLink = h('a', 'range__open');
+  capLink.href = `/brands/${brands[0].slug}.html`;
+  const capCat = h('span', 'range__cat');
+  const capName = h('span', 'range__name');
+  const capDeva = h('span', 'range__deva deva');
+  capDeva.lang = 'ne';
+  const capCta = h('span', 'range__cta label', `${copy.cta}`);
+  capLink.append(capCat, capName, capDeva, capCta);
+  caption.appendChild(capLink);
 
-  function setActive(i) {
-    if (i === active) return;
-    active = i;
-    items.forEach((it, k) => {
-      it.classList.toggle('is-active', k === i);
-      handles[k].setActive?.(k === i);
+  let ring = null; // the live ring controller, if any
+  let scroller = null;
+  let disposed = false;
+  let scrollerCleanup = null;
+
+  // ---------------- lite tier: snap scroller ----------------
+  function buildScroller() {
+    body.textContent = '';
+    root.classList.add('range--scroller');
+    const wrapEl = h('div', 'range__scroller');
+    wrapEl.tabIndex = 0;
+    wrapEl.setAttribute('role', 'group');
+    wrapEl.setAttribute('aria-label', 'The Range. Scroll sideways for more labels.');
+    const list = h('ol', 'range__strip');
+    brands.forEach((b, i) => {
+      const li = h('li', 'range__tile');
+      li.dataset.brand = b.slug;
+      const a = h('a', 'range__link');
+      a.href = `/brands/${b.slug}.html`;
+      a.setAttribute('aria-label', `${b.name}, ${catLine(b)}. ${copy.cta}`);
+      const fig = h('span', 'range__fig');
+      const img = new Image();
+      img.alt = ''; img.decoding = 'async'; img.loading = i < 2 ? 'eager' : 'lazy'; img.draggable = false;
+      img.src = imgSrc1x(b);
+      fig.appendChild(img);
+      const cat = h('span', 'range__cat', catLine(b));
+      const name = h('span', 'range__name', b.name);
+      const deva = h('span', 'range__deva deva', b.devanagari);
+      deva.lang = 'ne';
+      a.append(fig, cat, name, deva, h('span', 'range__cta label', copy.cta));
+      li.appendChild(a);
+      list.appendChild(li);
     });
-    glowEls.forEach((g, k) => gsap.to(g, { opacity: k === i ? 1 : 0, duration: 1.1, ease: 'power3.out', overwrite: true }));
-    cur.textContent = pad(i + 1);
+    const count = h('p', 'range__count mute');
+    count.setAttribute('aria-hidden', 'true');
+    const upd = () => {
+      const w = list.firstElementChild?.getBoundingClientRect().width || 1;
+      const i = Math.max(0, Math.min(N - 1, Math.round(wrapEl.scrollLeft / w)));
+      count.textContent = `${pad(i + 1)} / ${pad(N)}`;
+    };
+    wrapEl.addEventListener('scroll', upd, { passive: true });
+    upd();
+    wrapEl.appendChild(list);
+    body.append(wrapEl, count);
+    scroller = wrapEl;
+    scrollerCleanup = () => wrapEl.removeEventListener('scroll', upd);
   }
 
-  function update(p) {
-    const vr = viewport.getBoundingClientRect();
-    const centre = vr.left + vr.width / 2;
-    const rects = items.map((it) => it.getBoundingClientRect()); // read pass
-    let best = 0;
-    let bestD = Infinity;
-    rects.forEach((r, i) => {
-      const c = r.left + r.width / 2;
-      const dist = Math.abs(c - centre);
-      if (dist < bestD) { bestD = dist; best = i; }
-      items[i].style.setProperty('--d', clamp(dist / (r.width * 1.3)).toFixed(3)); // write pass
-      handles[i].setProgress(clamp(0.5 + (c - centre) / (vr.width * 2)));
+  // clicking a link inside the scroller is handled by the global pour-wipe (transition.js)
+
+  // ---------------- full tier: the ring ----------------
+  async function buildRing() {
+    const handle = await acquireRenderer('range-ring', body, { alpha: true, antialias: true });
+    if (!handle) return false;
+    if (disposed) { handle.release(); return true; }
+    const { THREE, renderer, canvas } = handle;
+
+    body.classList.add('range__ringbox');
+    body.textContent = '';
+    const box = h('div', 'range__ring');
+    box.tabIndex = 0;
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-roledescription', 'carousel');
+    box.setAttribute('aria-label', 'The Range. Use the left and right arrow keys to turn the ring, Enter to open a label.');
+    box.append(canvas);
+    body.appendChild(box);
+    box.appendChild(h('p', 'range__hint label', 'Drag to turn')).setAttribute('aria-hidden', 'true');
+    root.classList.add('range--ring');
+
+    // overlays: caption, previous/next, the index of labels, drag hint
+    const ui = h('div', 'range__ui');
+    const prev = h('button', 'range__arrow range__arrow--prev');
+    prev.type = 'button'; prev.setAttribute('aria-label', 'Previous label');
+    const next = h('button', 'range__arrow range__arrow--next');
+    next.type = 'button'; next.setAttribute('aria-label', 'Next label');
+    const index = h('ol', 'range__index');
+    const idxBtns = brands.map((b, i) => {
+      const li = h('li');
+      const btn = h('button', 'range__idx');
+      btn.type = 'button';
+      btn.append(h('span', 'range__idx-no', pad(i + 1)), h('span', 'range__idx-name', b.name));
+      btn.addEventListener('click', () => goTo(i));
+      li.appendChild(btn);
+      index.appendChild(li);
+      return btn;
     });
-    gsap.set(fill, { scaleX: p });
-    setActive(best);
-    scene.setProgress(p);
-  }
+    ui.append(caption, prev, next, index);
+    body.appendChild(ui);
+    prev.addEventListener('click', () => goTo(state.front - 1));
+    next.addEventListener('click', () => goTo(state.front + 1));
 
-  const dist = () => Math.max(1, track.scrollWidth - viewport.clientWidth);
+    // ---- scene ----
+    const R = 3.7;
+    const BH = 2.85; // bottle height in world units
+    const scene3 = new THREE.Scene();
+    scene3.fog = new THREE.Fog(0x0b0a09, 10.5, 19);
+    const camera = new THREE.PerspectiveCamera(27, 1, 0.1, 60);
+    const camHome = new THREE.Vector3(0, 1.9, R + 9.2);
+    const look = new THREE.Vector3(0, 1.3, R * 0.1);
+    renderer.setClearColor(0x000000, 0);
 
-  function buildRoad() {
-    mode = 'road';
-    root.classList.add('is-road');
-    root.classList.remove('is-list');
-    toggle.setAttribute('aria-pressed', 'false');
-    toggle.textContent = 'View as list';
-    ctx = gsap.context(() => {
-      tween = gsap.to(track, {
-        x: () => -dist(), ease: 'none',
-        onUpdate: () => { if (tween) update(tween.progress()); },
-        scrollTrigger: {
-          trigger: pin, start: 'top top', end: () => `+=${Math.round(dist() * 1.1)}`,
-          pin: true, scrub: 0.5, anticipatePin: 1, invalidateOnRefresh: true, refreshPriority: -1, // after the hero pin
-        },
-      });
-    }, root);
-    update(0);
-  }
+    const loader = new THREE.TextureLoader();
+    const tex = (src, onLoad) => {
+      const t = loader.load(src, onLoad);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      return t;
+    };
+    const radial = (stops, size = 256) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const g = c.getContext('2d');
+      const gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      stops.forEach(([o, col]) => gr.addColorStop(o, col));
+      g.fillStyle = gr; g.fillRect(0, 0, size, size);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    };
 
-  function destroyRoad() {
-    ctx?.revert();
-    ctx = null;
-    tween = null;
-    gsap.set(track, { clearProps: 'transform' });
-    items.forEach((it) => it.style.removeProperty('--d'));
-    glowEls.forEach((g) => gsap.set(g, { opacity: 0 }));
-  }
+    // floor: a warm pool of light on the stage and a thin brass groove where the bottles stand
+    const poolTex = radial([[0, 'rgba(216,137,43,0.34)'], [0.45, 'rgba(216,137,43,0.1)'], [1, 'rgba(216,137,43,0)']]);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(0, 0.004, R + 0.3);
+    scene3.add(pool);
+    const groove = new THREE.Mesh(new THREE.RingGeometry(R - 0.015, R + 0.015, 160), new THREE.MeshBasicMaterial({ color: 0xb39562, transparent: true, opacity: 0.5, depthWrite: false }));
+    groove.rotation.x = -Math.PI / 2;
+    groove.position.y = 0.006;
+    scene3.add(groove);
+    const groove2 = new THREE.Mesh(new THREE.RingGeometry(R + 0.55 - 0.01, R + 0.55 + 0.01, 160), new THREE.MeshBasicMaterial({ color: 0xb39562, transparent: true, opacity: 0.16, depthWrite: false }));
+    groove2.rotation.x = -Math.PI / 2;
+    groove2.position.y = 0.006;
+    scene3.add(groove2);
 
-  function buildList() {
-    mode = 'list';
-    root.classList.add('is-list');
-    root.classList.remove('is-road');
-    toggle.setAttribute('aria-pressed', 'true');
-    toggle.textContent = 'View as road';
-    active = -1;
-    handles.forEach((hd) => hd.setActive?.(false));
-    items.forEach((it) => it.classList.remove('is-active'));
-  }
+    // a soft backlight behind the front bottle (additive sprite) and slow dust motes in the light
+    const haloTex = radial([[0, 'rgba(255,196,120,0.5)'], [0.4, 'rgba(216,137,43,0.16)'], [1, 'rgba(216,137,43,0)']]);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0.8 }));
+    halo.scale.set(5.2, 5.2, 1);
+    halo.position.set(0, BH * 0.55, R - 0.9);
+    scene3.add(halo);
 
-  function switchMode() {
-    const top = root.getBoundingClientRect().top + window.scrollY;
-    if (mode === 'road') { destroyRoad(); buildList(); } else buildRoad();
-    requestAnimationFrame(() => { ScrollTrigger.refresh(); window.scrollTo(0, top); });
-  }
+    const MOTES = 70;
+    const moteGeo = new THREE.BufferGeometry();
+    const motePos = new Float32Array(MOTES * 3);
+    const moteSeed = new Float32Array(MOTES);
+    for (let i = 0; i < MOTES; i++) {
+      motePos[i * 3] = (Math.random() - 0.5) * 11;
+      motePos[i * 3 + 1] = Math.random() * 5;
+      motePos[i * 3 + 2] = (Math.random() - 0.5) * 9 + 1;
+      moteSeed[i] = Math.random() * 100;
+    }
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    const moteMat = new THREE.PointsMaterial({ map: radial([[0, 'rgba(255,214,150,1)'], [1, 'rgba(255,214,150,0)']], 64), size: 0.07, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    const motes = new THREE.Points(moteGeo, moteMat);
+    scene3.add(motes);
 
-  if (reducedMotion) { buildList(); toggle.hidden = true; } else { buildRoad(); }
-  toggle.addEventListener('click', switchMode);
+    // bottles: a standing billboard (turns about the vertical axis only, never edge-on) and its floor reflection
+    const planeGeo = new THREE.PlaneGeometry(1, 1);
+    const reflectMat = (t) => new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: { map: { value: t }, dim: { value: 1 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform sampler2D map; uniform float dim; varying vec2 vUv; void main(){ vec4 c = texture2D(map, vUv); float f = pow(max(0.0, 1.0 - vUv.y * 1.6), 2.0); gl_FragColor = vec4(c.rgb * dim, c.a * f * 0.34 * dim); }',
+    });
+    const slots = brands.map((b, i) => {
+      const slot = { aspect: 0.6 };
+      const t = tex(imgSrc(b), (tx) => { if (tx.image?.width) slot.aspect = tx.image.width / tx.image.height; }); // width follows the real photo
+      const group = new THREE.Group();
+      const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.04, depthWrite: true, fog: true });
+      const mesh = new THREE.Mesh(planeGeo, mat);
+      const rmat = reflectMat(t);
+      const refl = new THREE.Mesh(planeGeo, rmat);
+      refl.scale.y = -1;
+      group.add(mesh, refl);
+      mesh.userData.slot = i;
+      scene3.add(group);
+      return Object.assign(slot, { b, group, mesh, refl, mat, rmat, t });
+    });
+    // ---- state ----
+    const state = { angle: 0, vel: 0, dragging: false, tween: null, front: 0, lastInput: performance.now() };
+    const frontFromAngle = (a) => (((Math.round(-a / STEP)) % N) + N) % N;
+    const angleFor = (i) => {
+      const base = -i * STEP;
+      return base + Math.round((state.angle - base) / TAU) * TAU;
+    };
+    const showFront = (i) => {
+      if (i === state.front && caption.dataset.i === String(i)) return;
+      state.front = i;
+      const b = brands[i];
+      const swap = () => {
+        capLink.href = `/brands/${b.slug}.html`;
+        capLink.setAttribute('aria-label', `${b.name}, ${catLine(b)}. ${copy.cta}`);
+        capCat.textContent = catLine(b);
+        capName.textContent = b.name;
+        capDeva.textContent = b.devanagari;
+        caption.dataset.i = String(i);
+        caption.style.setProperty('--tint', b.tint);
+        root.dataset.front = b.slug;
+        idxBtns.forEach((btn, k) => { if (k === i) btn.setAttribute('aria-current', 'true'); else btn.removeAttribute('aria-current'); });
+      };
+      if (reducedMotion || caption.dataset.i == null) { swap(); return; }
+      gsap.killTweensOf(capLink);
+      gsap.to(capLink, { opacity: 0, y: 8, duration: 0.18, ease: 'power1.in', onComplete: () => { swap(); gsap.to(capLink, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }); } });
+    };
+    function goTo(i, { duration = 1.05 } = {}) {
+      i = ((i % N) + N) % N;
+      state.vel = 0;
+      state.tween?.kill();
+      const target = angleFor(i);
+      state.lastInput = performance.now();
+      if (reducedMotion || duration === 0) { state.angle = target; showFront(i); return; }
+      state.tween = gsap.to(state, { angle: target, duration, ease: 'power3.inOut', onComplete: () => { state.tween = null; } });
+    }
+    const interrupt = () => { state.lastInput = performance.now(); state.tween?.kill(); state.tween = null; };
 
-  // keyboard: bring the focused slot to the centre of the road
-  const goTo = (i) => {
-    const st = tween?.scrollTrigger;
-    if (!st) return;
-    const it = items[i];
-    const target = it.offsetLeft + it.offsetWidth / 2 - viewport.clientWidth / 2;
-    const p = clamp(target / dist());
-    window.scrollTo(0, st.start + p * (st.end - st.start));
-  };
-  track.addEventListener('focusin', (e) => {
-    const li = e.target.closest('.range__item');
-    if (!li || mode !== 'road' || !e.target.matches(':focus-visible')) return;
-    goTo(items.indexOf(li));
-  });
-  // lists and hovered slots light their bottle too
-  items.forEach((li, i) => {
-    const a = li.querySelector('a');
-    const on = (v) => { handles[i].setHover?.(v); if (mode === 'list') handles[i].setActive?.(v); };
-    a.addEventListener('mouseenter', () => on(true));
-    a.addEventListener('mouseleave', () => on(false));
-    a.addEventListener('focus', () => on(true));
-    a.addEventListener('blur', () => on(false));
-    a.addEventListener('click', (e) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    // ---- input: drag / swipe with inertia ----
+    let down = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      interrupt();
+      down = { x: e.clientX, y: e.clientY, t: performance.now(), lastX: e.clientX, lastT: performance.now(), moved: 0, id: e.pointerId, captured: false };
+      state.dragging = true;
+      state.vel = 0;
+      body.classList.add('is-dragging');
+    });
+    window.addEventListener('pointermove', onMove);
+    function onMove(e) {
+      if (!down || e.pointerId !== down.id) return;
+      const dx = e.clientX - down.lastX;
+      down.moved = Math.max(down.moved, Math.hypot(e.clientX - down.x, e.clientY - down.y));
+      if (down.moved > 6 && !down.captured) { canvas.setPointerCapture?.(e.pointerId); down.captured = true; }
+      const now = performance.now();
+      const dA = (dx / box.clientWidth) * Math.PI * 1.5;
+      state.angle += dA;
+      const dt = Math.max(1, now - down.lastT) / 1000;
+      state.vel = state.vel * 0.6 + (dA / dt) * 0.4;
+      down.lastX = e.clientX; down.lastT = now;
+      state.lastInput = now;
+    }
+    const up = (e) => {
+      if (!down || e.pointerId !== down.id) return;
+      const wasClick = down.moved < 6 && performance.now() - down.t < 600;
+      state.dragging = false;
+      body.classList.remove('is-dragging');
+      if (performance.now() - down.lastT > 80) state.vel = 0;
+      state.vel = Math.max(-5, Math.min(5, state.vel));
+      down = null;
+      if (wasClick) click(e);
+    };
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    canvas.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; // vertical wheel scrolls the page
       e.preventDefault();
-      transition.leave(a.getAttribute('href'), brands[i].slug);
-    });
-  });
+      interrupt();
+      state.vel = Math.max(-4, Math.min(4, state.vel - e.deltaX * 0.006));
+    }, { passive: false });
 
-  document.fonts?.ready.then(() => ScrollTrigger.refresh());
+    const ray = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const pick = (e) => {
+      const r = canvas.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const hits = ray.intersectObjects(slots.map((s) => s.mesh), false);
+      return hits.length ? hits[0].object.userData.slot : -1;
+    };
+    function click(e) {
+      const i = pick(e);
+      if (i < 0) return;
+      if (i === state.front && !state.tween && Math.abs(state.vel) < 0.3) open(i);
+      else goTo(i);
+    }
+    canvas.addEventListener('pointermove', (e) => { if (!down) canvas.style.cursor = pick(e) >= 0 ? 'pointer' : ''; });
+    function open(i = state.front) {
+      transition.leave(`/brands/${brands[i].slug}.html`);
+    }
+
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { interrupt(); goTo(state.front + 1); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { interrupt(); goTo(state.front - 1); e.preventDefault(); }
+      else if (e.key === 'Home') { interrupt(); goTo(0); e.preventDefault(); }
+      else if (e.key === 'End') { interrupt(); goTo(N - 1); e.preventDefault(); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+    });
+
+    // ---- sizing: the camera backs off on narrow stages so the ring always fits ----
+    const resize = () => {
+      const w = box.clientWidth || 1;
+      const hgt = box.clientHeight || 1;
+      handle.setSize(w, hgt);
+      camera.aspect = w / hgt;
+      const fit = Math.max(1, 1.5 / camera.aspect);
+      camHome.set(0, 1.8 + (fit - 1) * 0.5, R + 9.2 * fit);
+      camera.position.copy(camHome);
+      camera.fov = camera.aspect < 1 ? 36 : 27;
+      camera.updateProjectionMatrix();
+    };
+    const ro = new ResizeObserver(resize);
+    ro.observe(box);
+    resize();
+
+    // ---- loop ----
+    let running = false;
+    let raf = 0;
+    let last = 0;
+    const camPos = new THREE.Vector3();
+    const frame = (nowMs) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min((nowMs - (last || nowMs)) / 1000, 0.05);
+      last = nowMs;
+      const t = nowMs / 1000;
+      if (!state.dragging && !state.tween) {
+        if (Math.abs(state.vel) > 0.18) {
+          state.angle += state.vel * dt;
+          state.vel *= Math.exp(-2.4 * dt);
+        } else {
+          state.vel = 0;
+          const i = frontFromAngle(state.angle);
+          const target = angleFor(i);
+          const d = target - state.angle;
+          state.angle += d * (1 - Math.exp(-6 * dt)); // spring into the nearest bottle
+          if (Math.abs(d) < 0.0006) state.angle = target;
+        }
+      }
+      const nearest = frontFromAngle(state.angle);
+      if (nearest !== state.front || caption.dataset.i == null) showFront(nearest);
+
+      camPos.copy(camera.position);
+      for (let i = 0; i < N; i++) {
+        const s = slots[i];
+        const theta = i * STEP + state.angle; // 0 = front
+        const world = wrap(theta);
+        const front = Math.pow(Math.max(0, Math.cos(world)), 6);
+        const px = Math.sin(theta) * R;
+        const pz = Math.cos(theta) * R;
+        const sc = 1 + 0.2 * front;
+        const hgt = BH * sc;
+        const wid = hgt * s.aspect;
+        const bob = reducedMotion ? 0 : Math.sin(t * 0.8 + i * 1.7) * 0.02 * (0.4 + front);
+        s.group.position.set(px, bob, pz);
+        s.group.rotation.y = Math.atan2(camPos.x - px, camPos.z - pz); // face the camera, stay upright
+        s.mesh.scale.set(wid, hgt, 1);
+        s.mesh.position.set(0, hgt / 2, 0);
+        s.refl.scale.set(wid, -hgt, 1);
+        s.refl.position.set(0, -hgt / 2 - 0.002, 0);
+        const lit = 0.22 + 0.78 * Math.pow(Math.max(0, (Math.cos(world) + 1) / 2), 1.6);
+        const k = Math.min(1, lit + front * 0.2);
+        s.mat.color.setScalar(k);
+        s.rmat.uniforms.dim.value = k;
+      }
+      halo.material.opacity = 0.55 + 0.25 * Math.sin(t * 0.6) * (reducedMotion ? 0 : 1);
+      if (!reducedMotion) {
+        const a = moteGeo.attributes.position;
+        for (let i = 0; i < MOTES; i++) {
+          a.array[i * 3 + 1] += dt * 0.08;
+          a.array[i * 3] += Math.sin(t * 0.3 + moteSeed[i]) * dt * 0.05;
+          if (a.array[i * 3 + 1] > 5.2) a.array[i * 3 + 1] = 0;
+        }
+        a.needsUpdate = true;
+      }
+      camera.lookAt(look);
+      renderer.render(scene3, camera);
+      handle.frame();
+    };
+    const run = () => { if (running) return; running = true; last = 0; raf = requestAnimationFrame(frame); };
+    const halt = () => { running = false; cancelAnimationFrame(raf); };
+
+    goTo(0, { duration: 0 });
+    camera.lookAt(look);
+    renderer.render(scene3, camera); // a first frame (the final still frame under reduced motion)
+
+    ring = {
+      goTo, open, resize,
+      start: run, stop: halt,
+      dispose() {
+        halt(); ro.disconnect();
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        slots.forEach((s) => { s.t.dispose(); s.mat.dispose(); s.rmat.dispose(); });
+        planeGeo.dispose(); moteGeo.dispose(); moteMat.dispose(); poolTex.dispose(); haloTex.dispose();
+        handle.release();
+      },
+    };
+    return true;
+  }
+
+  // ---------------- decide the tier ----------------
+  let started = false;
+  let visible = false;
+  const syncRing = () => { if (ring) (started && visible && !reducedMotion ? ring.start() : ring.stop()); };
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; syncRing(); }, { rootMargin: '5% 0px' });
+  io.observe(root);
+
+  // phones, weak GPUs and reduced motion never create a canvas
+  const ringReady = (perfTier === 'full' ? buildRing() : Promise.resolve(false)).then((ok) => {
+    if (disposed) return;
+    if (!ok) buildScroller();
+    else { syncRing(); }
+  }).catch((err) => {
+    console.warn('Range ring unavailable, using the scroller:', err);
+    if (!disposed) { body.textContent = ''; root.classList.remove('range--ring'); buildScroller(); }
+  });
 
   return createStub({
-    ready: Promise.all([scene.ready, ...handles.map((b) => b.ready)]).then(() => {}),
-    resize() { scene.resize(); handles.forEach((b) => b.resize()); },
-    start() { live.start(); },
-    stop() { live.stop(); },
+    ready: scene.ready,
+    resize() { scene.resize(); ring?.resize(); },
+    start() { started = true; live.start(); syncRing(); },
+    stop() { started = false; live.stop(); syncRing(); },
     setProgress(p) { scene.setProgress(p); },
-    dispose() { live.dispose(); ctx?.revert(); handles.forEach((b) => b.dispose()); scene.dispose(); },
+    dispose() {
+      disposed = true; io.disconnect(); live.dispose(); scene.dispose(); ring?.dispose(); scrollerCleanup?.();
+      void ringReady; void scroller;
+    },
   });
 }

@@ -5,6 +5,7 @@
 // Reduced motion: the poster only (no Ken Burns, no parallax).
 // Errors: a failed video or poster drops back to the old canvas scene (the FALLBACK map), never to a broken page.
 import { perfTier } from '../lib/env.js';
+import './post/post.css'; // the shared grade and bloom layers
 
 const BASE = `${import.meta.env.BASE_URL || '/'}media/`.replace(/\/{2,}/g, '/');
 export const VIDEO_NAMES = ['house', 'range', 'rituals', 'since', 'contact', 'bandipur', 'gurkhas-guns', 'yeti', 'highlander', 'virgin', 'challenger'];
@@ -42,6 +43,10 @@ export function videoScene(el, name, opts = {}) {
   poster.src = `${BASE}posters/${name}.webp`;
   media.appendChild(poster);
   root.appendChild(media);
+  // the shared dark grade: a warm ink scrim over the footage and (desktop only, via CSS) a soft amber bloom
+  const grade = document.createElement('i'); grade.className = 'vs-grade';
+  const bloom = document.createElement('i'); bloom.className = 'vs-bloom';
+  root.append(grade, bloom);
   el.appendChild(root);
 
   let video = null, started = false, inView = false, failed = false, disposed = false, fb = null, prog = 0;

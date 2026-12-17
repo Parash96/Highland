@@ -35,7 +35,7 @@ const RHYTHM = {
 const SOURCE_LABEL = { company: 'Company', retailer: 'Retailer', press: 'Press' };
 const ROMAN = ['I', 'II', 'III'];
 const BIG_TINT_OK = new Set(['bandipur', 'gurkhas-guns', 'virgin']); // tint may colour large display text
-const spriteUrl = (slug) => `${import.meta.env.BASE_URL}bottles/${slug}-front.webp`;
+const spriteUrl = (slug) => `${import.meta.env.BASE_URL}media/bottles/${slug}.webp`;
 
 /** Three short story lines: the three shortest sentences, kept in order. */
 function pickLines(text) {
@@ -56,7 +56,7 @@ export function initBrandPage({ scene, bottle, brand } = {}) {
   const motion = tier !== 'reduced';
   const full = tier === 'full';
   const wide = window.matchMedia('(min-width: 821px)').matches;
-  const pinned = full && wide && !!brand.hero;
+  const pinned = false; // v2: the bottle is the real photo cut-out (no 360 turn), so the reveal lines simply stack
   const idx = brands.findIndex((b) => b.slug === slug);
   const triggers = [];
   const tweens = [];
@@ -87,7 +87,7 @@ export function initBrandPage({ scene, bottle, brand } = {}) {
   const hero = document.getElementById('brand-hero');
   const container = hero.querySelector('.container');
   const nameBlock = hero.querySelector('.brand__name-block');
-  const bottleHost = document.getElementById('brand-bottle');
+  const bottleHost = hero.querySelector('[data-brand-bottle]');
   const nameEl = hero.querySelector('.brand__name');
   const kicker = nameBlock.querySelector('.label');
   const deva = nameBlock.querySelector('.deva');
@@ -129,6 +129,16 @@ export function initBrandPage({ scene, bottle, brand } = {}) {
       .to(myth, { opacity: 1, y: 0, duration: 1.2, ease: 'power3.out' }, 0.9)
       .to(bottleHost, { opacity: 1, y: 0, duration: 1.8, ease: 'expo.out' }, 0.25)
       .add(emblemTl, 0.4);
+  }
+
+  // a subtle pointer tilt on the photo (fine pointers only, never under reduced motion)
+  if (motion && bottleHost && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const photo = bottleHost.querySelector('.brand__photo');
+    const rx = gsap.quickTo(photo, 'rotationX', { duration: 0.9, ease: 'power3.out' });
+    const ry = gsap.quickTo(photo, 'rotationY', { duration: 0.9, ease: 'power3.out' });
+    const onMove = (e) => { ry(((e.clientX / innerWidth) - 0.5) * 9); rx(-((e.clientY / innerHeight) - 0.5) * 5); };
+    addEventListener('pointermove', onMove, { passive: true });
+    tweens.push({ kill: () => removeEventListener('pointermove', onMove) });
   }
 
   // slow idle turn on the full tier (the bottle's own idle stops once it is given a progress)
@@ -367,7 +377,7 @@ export function initBrandPage({ scene, bottle, brand } = {}) {
     const go = (b) => (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       e.preventDefault();
-      transition.leave(`/brands/${b.slug}.html`, b.slug);
+      transition.leave(`/brands/${b.slug}.html`);
     };
     const big = h('a', 'next');
     big.href = `/brands/${next.slug}.html`;
@@ -376,7 +386,7 @@ export function initBrandPage({ scene, bottle, brand } = {}) {
     big.style.setProperty('--sprite', `url("${spriteUrl(next.slug)}")`);
     const bw = h('span', 'next__bottle');
     bw.setAttribute('aria-hidden', 'true');
-    bw.append(h('span', 'next__shadow'), Object.assign(h('img', 'next__img'), { src: spriteUrl(next.slug), alt: '', width: 480, height: 800, loading: 'lazy', decoding: 'async' }));
+    bw.append(h('span', 'next__shadow'), Object.assign(h('img', 'next__img'), { src: spriteUrl(next.slug), alt: '', loading: 'lazy', decoding: 'async' }));
     const nd = h('span', 'next__deva deva', next.devanagari);
     nd.lang = 'ne';
     big.append(

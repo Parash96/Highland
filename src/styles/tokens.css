@@ -1,28 +1,34 @@
-/* Design tokens: values taken exactly from design-system/MASTER.md. FROZEN after P0. */
+/* Design tokens (v2: dark, all Inter). Owned by v2-sections. */
 :root {
-  --ink: #0f0f10;
-  --ink-2: #17171a;
-  --ink-3: #1f1f23;
+  --ink: #0b0a09;
+  --ink-2: #141210;
+  --ink-3: #1c1916;
   --line: rgba(237, 232, 223, 0.12);
   --bone: #ede8df;
-  --bone-dim: #b9b2a6; /* body text on ink, >= 7:1 */
-  --mute: #8a857c; /* captions only, >= 4.5:1 at 14px+ */
+  --bone-dim: #c4bdb0; /* body text on ink, >= 7:1 */
+  --mute: #958f84; /* captions only, >= 4.5:1 at 14px+ */
   --gold: #b39562; /* Highland laurel */
   --gold-hi: #d8bd86;
   --red: #e34036; /* the HD mark; accent and CTA only, never body text */
   --slate: #8293a0; /* peaks */
+  --amber: #d8892b; /* the pour: transitions, glows */
+  --amber-deep: #8a4a12;
+  --scrim: rgba(11, 10, 9, 0.62); /* warm ink over video */
 
   /* brand tint: fills and lines only for yeti, challenger, highlander; bone-on-red only at 18px bold+ */
   --tint: var(--gold);
 
   /* type */
-  --font-display: 'Bodoni Moda', 'Didot', 'Times New Roman', serif;
-  --font-text: 'Inter Tight', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-deva: 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', serif;
+  --font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-deva: 'Noto Sans Devanagari', 'Noto Sans', sans-serif;
+  --fw-display: 200; /* only at 40px and above */
+  --fw-body: 300;
+  --fw-label: 500;
   --fs-display: clamp(56px, 11vw, 220px);
   --fs-base: 17px;
   --fs-label: 12px;
-  --track-label: 0.14em;
+  --track-label: 0.18em;
 
   /* spacing scale */
   --s-1: 24px;
