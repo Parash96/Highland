@@ -51,6 +51,7 @@ html.gate-lock body { overflow: hidden; touch-action: none; }
 .gate__ask, .gate__denied { display: grid; justify-items: center; margin-top: clamp(28px, 5vh, 48px); }
 .gate__ask[hidden], .gate__denied[hidden] { display: none; }
 .gate__denied { outline: none; gap: 20px; }
+.gate__denied p, .gate__note, .gate__deva { text-wrap: pretty; }
 
 .gate__question {
   font-family: 'Inter', system-ui, sans-serif; font-weight: 200; font-style: normal;

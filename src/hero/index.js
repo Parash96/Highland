@@ -287,11 +287,11 @@ export function initHero({ lenis = null } = {}) {
   // back at the top later, the hero is at rest again (the bottle-L, no pour)
   function restWhenAway() {
     const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) return;
+      if (e.isIntersecting && e.intersectionRatio > 0.05) return; // (the glide lands with the hero's edge touching the top)
       io.disconnect();
       root.classList.remove('is-still-pour');
       apply(0, true);
-    }, { threshold: 0 });
+    }, { threshold: [0, 0.05, 0.2] });
     io.observe(root);
   }
   skip.addEventListener('click', () => finish(true));

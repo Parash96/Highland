@@ -29,7 +29,7 @@ export const T = {
   split: [0.1, 1.35],
   copyOut: [0, 0.45],
   lift: [0.15, 1.4],
-  glassIn: [0.55, 1.4],
+  glassIn: [0.8, 1.45],
   ice: [1.25, 1.45, 1.68], // drop times of the three cubes
   tilt: [1.55, 2.2],
   back: [3.55, 4.15],
