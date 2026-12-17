@@ -10,9 +10,13 @@ export const COLD = '#cfe3f2'; // the backlight through the vodka
 /** Clear vodka seen through crystal: almost no colour of its own, dark in the middle, bright cold edges where the
  *  backlight refracts through the curved wall. Opaque on purpose (the transmission pass only sees opaque objects). */
 function createVodka(THREE) {
-  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#0b1016'), roughness: 0.12, metalness: 0, envMapIntensity: 0.55 });
-  const glow = { value: new THREE.Color(COLD).multiplyScalar(0.55) };
-  const core = { value: new THREE.Color('#1a2633').multiplyScalar(0.5) };
+  const mat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#05080b'), roughness: 0.12, metalness: 0, envMapIntensity: 0.4,
+    transparent: true, opacity: 0.16, depthWrite: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  });
+  const glow = { value: new THREE.Color(COLD).multiplyScalar(0.3) };
+  const core = { value: new THREE.Color('#0c1218').multiplyScalar(0.3) };
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.hdGlow = glow; sh.uniforms.hdCore = core;
     sh.fragmentShader = sh.fragmentShader
@@ -20,7 +24,7 @@ function createVodka(THREE) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float hdFace = abs( dot( normal, normalize( vViewPosition ) ) );
         // the backlight: bright where the wall turns away (refraction), a clear dark core
-        totalEmissiveRadiance += mix( hdGlow, hdCore, pow( hdFace, 0.7 ) );`);
+        totalEmissiveRadiance += mix( hdGlow, hdCore, pow( hdFace, 0.45 ) );`);
   };
   mat.customProgramCacheKey = () => 'hd-vodka';
   return mat;
@@ -68,8 +72,10 @@ export function buildSurface(THREE) {
     uTime: { value: 0 }, uEnergy: { value: 0 }, uHit: { value: new THREE.Vector2(0, 0) }, uStream: { value: 0 }, uRad: { value: 0.4 },
   };
   const mat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#0d141b'), roughness: 0.04, metalness: 0, envMapIntensity: 1.6,
-    clearcoat: 0.8, clearcoatRoughness: 0.03, emissive: new THREE.Color(COLD).multiplyScalar(0.06),
+    color: new THREE.Color('#06090c'), roughness: 0.04, metalness: 0, envMapIntensity: 1.4,
+    clearcoat: 0.8, clearcoatRoughness: 0.03, emissive: new THREE.Color(COLD).multiplyScalar(0.05),
+    transparent: true, opacity: 0.3, depthWrite: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);

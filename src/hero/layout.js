@@ -20,7 +20,7 @@ export function arcSlots(vw, vh, split = 0) {
   const portrait = vw / vh < 0.9;
   const n = 6;
   const out = [];
-  const spread = portrait ? vw * 0.43 : Math.min(vw * 0.36, 600);
+  const spread = portrait ? vw * 0.43 : Math.min(vw * 0.3, 480);
   const floor = vh * (portrait ? 0.955 : 0.94);
   const rise = vh * (portrait ? 0.06 : 0.085);
   const g = glassRect(vw, vh);
@@ -60,9 +60,10 @@ const rot = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) +
 
 /**
  * The photo bottle's pose (its centre, display height, rotation in radians clockwise as CSS rotates) at t.
- * slot: the L slot's bottle rect at rest ({x, y, w, h} in px). b: the bottle image ({w, h, native, lip: [x, y]}).
+ * slot: the L slot's bottle rect at rest ({x, y, w, h} in px); home: the same slot once the word has docked (the
+ * bottle goes back to being the L at the end). b: the bottle image ({w, h, native, lip: [x, y]}).
  */
-export function bottlePose(t, slot, b, vw, vh) {
+export function bottlePose(t, slot, b, vw, vh, home = slot) {
   const g = glassRect(vw, vh);
   const H = Math.min(b.native, g.portrait ? vh * 0.33 : Math.min(vh * 0.44, 420));
   const W = H * (b.w / b.h);
@@ -73,8 +74,6 @@ export function bottlePose(t, slot, b, vw, vh) {
   const full = -TILT; // counter-clockwise (CSS rotate is clockwise-positive)
   const rl = rot(lip0, full);
   const ready = [lipT[0] - rl[0], lipT[1] - rl[1]]; // centre that puts the lip there at full tilt
-  // standing down beside the glass, on the floor
-  const stand = [g.cx + g.w * 0.5 + W * 0.95, g.base - H / 2];
 
   const lift = inOut(ramp(T.lift[0], T.lift[1], t));
   const a = -tiltAt(t);
@@ -87,7 +86,13 @@ export function bottlePose(t, slot, b, vw, vh) {
   const tk = inOut(travel);
   let c = [lerp(lifted[0], ready[0], tk), lerp(lifted[1], ready[1], tk) - Math.sin(Math.PI * tk) * vh * 0.05];
   let h = lerp(slot.h, H, inOut(travel));
-  if (standK > 0) { c = [lerp(c[0], stand[0], standK), lerp(c[1], stand[1], standK)]; h = H; }
+  if (standK > 0) {
+    // home: back up into the docked word, as its L
+    const hc = [home.x + home.w / 2, home.y + home.h / 2];
+    const k = standK;
+    c = [lerp(c[0], hc[0], k), lerp(c[1], hc[1], k) - Math.sin(Math.PI * k) * vh * 0.04];
+    h = lerp(H, home.h, inOut(k));
+  }
   return { cx: c[0], cy: c[1], h, w: h * (b.w / b.h), rot: a, H, lipT, lip: lipAt(c, h / H, lip0, a) };
 }
 function lipAt(c, k, lip0, a) { const r = rot([lip0[0] * k, lip0[1] * k], a); return [c[0] + r[0], c[1] + r[1]]; }

@@ -43,7 +43,7 @@ export function createArc(host, bottles) {
     const slots = arcSlots(size.w, size.h, split);
     items.forEach((it, i) => {
       const s = slots[i];
-      it.a.style.transform = `translate3d(${(s.x - it.wd / 2).toFixed(2)}px, ${(s.y - it.ht).toFixed(2)}px, 0) scale(${s.s.toFixed(4)})`;
+      it.a.style.transform = `translate3d(${(s.x - it.wd / 2).toFixed(2)}px, calc(${(s.y - it.ht).toFixed(2)}px + var(--rise, 0px)), 0) scale(${s.s.toFixed(4)})`;
       it.a.style.zIndex = String(s.z);
       it.a.style.setProperty('--depth', (1 - s.s).toFixed(3));
     });

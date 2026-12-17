@@ -10,6 +10,14 @@
 .hero__stage { position: absolute; inset: 0; z-index: 0; }
 .hs { position: absolute; inset: 0; background: #000; overflow: hidden; }
 .hs__bar { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
+.hs__plate { position: absolute; left: var(--plate-x, 0); top: var(--plate-y, 0); width: var(--plate-w, 100%); height: var(--plate-h, 100%); }
+/* the dark band between the bokeh and the counter, softened: a vertical blur feathered in and out */
+.hs__seam {
+  position: absolute; left: 0; right: 0; top: calc(var(--seam-y, 50%) - var(--plate-h, 100vh) * 0.06); height: calc(var(--plate-h, 100vh) * 0.12);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, transparent, rgb(60 34 14 / 0.16) 50%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 35%, #000 65%, transparent); mask-image: linear-gradient(180deg, transparent, #000 35%, #000 65%, transparent);
+}
 .hs__poster, .hs__video {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
   /* graded dark: blacks crushed, the amber bokeh kept low */
@@ -93,11 +101,15 @@
 /* the L: the slot glows, then the photo stands in it; the typographic L hands over once the bottle is fully in,
    and is back in the same frame the pour begins (never "HIGHAND") */
 .hw__glow {
-  position: absolute; left: 50%; top: 52%; width: 2.4em; height: 1.7em; transform: translate(-50%, -50%);
+  position: absolute; left: 50%; top: 46%; width: 2.2em; height: 1.25em; transform: translate(-50%, -50%);
   background: radial-gradient(closest-side, rgb(255 206 140 / 0.3), rgb(255 190 120 / 0.08) 55%, transparent);
   opacity: 0; pointer-events: none;
 }
 .hw__m--l i { transition: opacity 0.7s var(--ease-out); }
+.hw__m { transition: transform 1.1s var(--ease-out); }
+.hero--v2.is-lset:not(.is-seq) .hw__m:nth-child(-n+4) { transform: translate3d(var(--close, 0px), 0, 0); }
+.hero--v2.is-lset:not(.is-seq) .hw__m:nth-child(n+6) { transform: translate3d(calc(-1 * var(--close, 0px)), 0, 0); }
+.hero--v2.is-seq .hw__m { transition-duration: 0.7s; }
 .hero--v2.is-lset:not(.is-seq) .hw__m--l i { opacity: 0; }
 .hero--v2.is-seq .hw__m--l i { opacity: 1; transition: none; }
 
@@ -134,7 +146,7 @@
 }
 .hero--v2.is-bottle:not(.hero--still) .pb__sweep { animation: pb-sweep 1.5s cubic-bezier(0.4, 0, 0.2, 1) 0.1s both; }
 @keyframes pb-sweep { 0% { opacity: 0; background-position: 0 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; background-position: 0 100%; } }
-.pb__shadow { /* contact shadow once it stands beside the glass */
+.pb__shadow { /* unused while the bottle returns to the word; kept for a standing pose */
   position: absolute; left: -45%; right: -45%; bottom: -3%; height: 7%;
   background: radial-gradient(closest-side, rgb(0 0 0 / 0.75), transparent); opacity: var(--stand);
 }

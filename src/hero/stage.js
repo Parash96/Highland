@@ -9,6 +9,7 @@
 import { acquireRenderer, canUseWebGL } from '../three/renderer.js';
 import { tierReady } from '../lib/env.js';
 import { stageAt, lerp } from './timeline.js';
+import { glassRect } from './layout.js';
 
 const BASE = import.meta.env.BASE_URL;
 const saveData = typeof navigator !== 'undefined' && navigator.connection?.saveData;
@@ -75,7 +76,7 @@ void main() {
   // the warm spot on the word: a soft pool, the smoke lit inside it
   float sd = length((p - uSpot) / vec2(uSpotR * 1.6, uSpotR));
   vec3 spot = uSpotCol * exp(-sd * sd * 1.6);
-  vec3 col = light * (0.22 + 1.25 * smoke) + spot * (0.55 + 0.75 * smoke) + vec3(0.05, 0.042, 0.036) * smoke * uHaze;
+  vec3 col = light * (0.12 + 0.95 * smoke) + spot * (0.5 + 0.6 * smoke) + vec3(0.03, 0.025, 0.021) * smoke * uHaze;
   gl_FragColor = vec4(col, 0.0); // pure light: added over the page behind (premultiplied, alpha 0)
 }`;
 
@@ -107,12 +108,13 @@ export function mountStage(host, opts = {}) {
   const still = !!opts.still;
   const root = document.createElement('div');
   root.className = 'hs' + (still ? ' is-still' : '');
-  root.innerHTML = '<div class="hs__bar"><img class="hs__poster" alt="" decoding="async"></div>'
+  root.innerHTML = '<div class="hs__bar"><div class="hs__plate"><img class="hs__poster" alt="" decoding="async"></div><i class="hs__seam"></i></div>'
     + '<div class="hs__light"><i class="hs__spot"></i><i class="hs__cone hs__cone--a"></i><i class="hs__cone hs__cone--b"></i><i class="hs__smoke"></i></div>'
     + '<div class="hs__gl"></div><div class="hs__grain"></div>';
   host.appendChild(root);
   const bar = root.querySelector('.hs__bar');
   const poster = root.querySelector('.hs__poster');
+  const plate = root.querySelector('.hs__plate');
   const glHost = root.querySelector('.hs__gl');
 
   let gl = null;
@@ -139,8 +141,24 @@ export function mountStage(host, opts = {}) {
     video.src = `${BASE}media/loops/oakbar.mp4`;
     video.addEventListener('playing', () => bar.classList.add('is-playing'), { once: true });
     video.addEventListener('error', () => { video?.remove(); video = null; });
-    bar.appendChild(video);
+    plate.appendChild(video);
   }
+  // the plate is placed so the glass stands on the counter: the counter's surface (COUNTER of the frame's
+  // height) meets the glass base, and the frame always reaches the bottom of the screen
+  const COUNTER = 0.7, SEAM = 0.543; // the dark band between the orbs and the wood, softened in CSS
+  function layoutBar() {
+    const { w, h } = view;
+    const g = glassRect(w, h);
+    const ph = Math.max(w * 9 / 16, (h - g.base) / (1 - COUNTER), h * 0.6);
+    const pw = ph * 16 / 9;
+    const top = g.base - COUNTER * ph;
+    root.style.setProperty('--plate-w', `${pw.toFixed(1)}px`);
+    root.style.setProperty('--plate-h', `${ph.toFixed(1)}px`);
+    root.style.setProperty('--plate-x', `${((w - pw) / 2).toFixed(1)}px`);
+    root.style.setProperty('--plate-y', `${top.toFixed(1)}px`);
+    root.style.setProperty('--seam-y', `${(top + SEAM * ph).toFixed(1)}px`);
+  }
+  layoutBar();
   let barOn = 0;
   function setBar(k) {
     if (k === barOn) return;
@@ -211,7 +229,7 @@ export function mountStage(host, opts = {}) {
     lightPass.clearColor = new THREE.Color(0, 0, 0); lightPass.clearAlpha = 0;
     const glassPass = new RenderPass(glass.scene, glass.camera);
     glassPass.clear = false;
-    const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.6, 0.78);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.5, 0.86);
     composer.addPass(lightPass);
     composer.addPass(glassPass);
     composer.addPass(bloom);
@@ -261,16 +279,16 @@ export function mountStage(host, opts = {}) {
     const apexes = [[w * 0.5, -h * 0.12], [w * 0.08, -h * 0.08], [w * 0.92, -h * 0.08]];
     const sway = still ? [0, 0] : [Math.sin(clock * 0.11), Math.sin(clock * 0.083 + 2.1)];
     const aims = [target, [w * (0.26 + 0.07 * sway[0]), h], [w * (0.74 + 0.07 * sway[1]), h]];
-    const cols = [[0.36, 0.27, 0.17], [0.075, 0.058, 0.04], [0.075, 0.058, 0.04]];
+    const cols = [[0.3, 0.225, 0.145], [0.07, 0.053, 0.037], [0.07, 0.053, 0.037]];
     for (let i = 0; i < 3; i++) {
       cone.uApex.value[i].set(apexes[i][0], apexes[i][1]);
       cone.uDir.value[i].set(aims[i][0] - apexes[i][0], aims[i][1] - apexes[i][1]).normalize();
       const breathe = still ? 1 : 0.94 + 0.06 * Math.sin(clock * 0.4 + i * 2);
-      const k = (i === 0 ? lerp(1, 0.75, st.backdrop) : lerp(1, 0.45, st.backdrop)) * breathe;
+      const k = (i === 0 ? lerp(1, 0.55, st.backdrop) : lerp(1, 0.2, st.backdrop)) * breathe;
       cone.uCol.value[i].set(cols[i][0] * k, cols[i][1] * k, cols[i][2] * k);
       cone.uLen.value[i] = h * (i === 0 ? 1.1 : 0.9);
     }
-    cone.uHalf.value[0] = Math.atan2(marks.wordW * 0.36, Math.max(200, target[1] - apexes[0][1]));
+    cone.uHalf.value[0] = Math.atan2(marks.wordW * 0.2, Math.max(200, target[1] - apexes[0][1]));
   }
 
   // ---------------------------------------------------------------- loop
@@ -314,7 +332,7 @@ export function mountStage(host, opts = {}) {
     ready,
     root,
     get hasGL() { return !!gl; },
-    resize() { view = { w: innerWidth, h: innerHeight }; gl?.resize(); },
+    resize() { view = { w: innerWidth, h: innerHeight }; layoutBar(); gl?.resize(); },
     start() { running = true; sync(); },
     stop() { running = false; sync(); },
     /** where the word and the glass sit (px), for the light */

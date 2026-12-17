@@ -44,6 +44,7 @@ export async function createGlassScene(THREE, renderer) {
   gm.blendDst = THREE.OneMinusSrcAlphaFactor;
   gm.premultipliedAlpha = false;
   gm.customProgramCacheKey = () => 'hd-pour-glass';
+  gm.envMapIntensity = 0.7; // the studio strips read as neon rings on a black stage at full strength
   const body = new THREE.Color('#EEF2F4').multiplyScalar(0.025);
   gm.userData.body.value.copy(body);
 
@@ -123,7 +124,7 @@ export async function createGlassScene(THREE, renderer) {
     gm.userData.body.value.copy(body).multiplyScalar(fade);
     gm.opacity = fade;
     floor.shadow.material.opacity = fade * 0.85;
-    halo.material.opacity = fade * (0.32 + 0.22 * fillAt(t)) * (0.94 + 0.06 * Math.sin(clock * 0.7));
+    halo.material.opacity = fade * (0.1 + 0.08 * fillAt(t)) * (0.94 + 0.06 * Math.sin(clock * 0.7));
 
     // the vodka
     const fill = fillAt(t);
@@ -139,7 +140,7 @@ export async function createGlassScene(THREE, renderer) {
     surface.uniforms.uRad.value = rad;
     surface.uniforms.uTime.value = clock;
     surface.uniforms.uEnergy.value = energy;
-    floor.poolMat.opacity = fade * (0.05 + fill * 0.22);
+    floor.poolMat.opacity = fade * (0.03 + fill * 0.12);
 
     // the ice: dropped one by one, bouncing and settling (pure function of t), afloat once the vodka reaches it
     const cubes = iceAt(t, drop, filled ? level : 0, energy);

@@ -106,8 +106,10 @@ export function initHero({ lenis = null } = {}) {
     if (Lb) {
       // the bottle stands on the baseline, its top at cap height, centred on the L's stem side of the glyph
       const w = capH * (Lb.w / Lb.h);
-      const cx = lr.left - hr.left + lr.width * 0.42;
+      const cx = lr.left - hr.left + lr.width / 2;
       slot = { x: cx - w / 2, y: by - capH, w, h: capH };
+      // the narrower bottle-L: the letters either side close in by half the difference (transforms, no reflow)
+      row.style.setProperty('--close', `${Math.max(0, (lr.width - w) / 2 - fs * 0.02).toFixed(1)}px`);
     }
     wordBox = { cx: wr.left - hr.left + wr.width / 2, cy: wr.top - hr.top + wr.height / 2, w: wr.width };
     const portrait = view.w / view.h < 0.9;
@@ -129,7 +131,8 @@ export function initHero({ lenis = null } = {}) {
     t = tt;
     const st = stageAt(tt);
     const seq = tt > 0;
-    root.classList.toggle('is-seq', seq);
+    root.classList.toggle('is-seq', seq && st.stand < 1);
+    root.classList.toggle('is-home', seq && st.stand >= 1);
     // the word glides up and docks; the Devanagari and the cue fade
     word.style.transform = st.word ? `translate3d(0, ${(dock.y * st.word).toFixed(2)}px, 0) scale(${lerp(1, dock.s, st.word).toFixed(4)})` : '';
     if (introDone) {
@@ -140,7 +143,10 @@ export function initHero({ lenis = null } = {}) {
     // the photo bottle
     let pose = null;
     if (Lb) {
-      pose = bottlePose(tt, slot, Lb, view.w, view.h);
+      // the slot once the word has docked (the word scales about its centre)
+      const s = dock.s, sx = slot.x + slot.w / 2, sy = slot.y + slot.h / 2;
+      const home = { w: slot.w * s, h: slot.h * s, x: wordBox.cx + (sx - wordBox.cx) * s - slot.w * s / 2, y: wordBox.cy + dock.y + (sy - wordBox.cy) * s - slot.h * s / 2 };
+      pose = bottlePose(tt, slot, Lb, view.w, view.h, home);
       const k = pose.h / pose.H;
       const W = pose.H * (Lb.w / Lb.h);
       pb.style.width = `${W.toFixed(1)}px`;
@@ -168,7 +174,7 @@ export function initHero({ lenis = null } = {}) {
     // centre outward
     const order = [2, 3, 1, 4, 0, 5].map((i) => items[i]).filter(Boolean);
     tl.add(() => root.classList.add('is-in'), 0)
-      .fromTo(order, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 1.4, ease: 'power3.out', stagger: 0.09, clearProps: 'y' }, 0.35)
+      .fromTo(order, { opacity: 0, '--rise': '16px' }, { opacity: 1, '--rise': '0px', duration: 1.4, ease: 'power3.out', stagger: 0.09 }, 0.35)
       .fromTo(slotEl.querySelector('.hw__glow'), { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.9, ease: 'power2.out' }, 1.15)
       .add(() => root.classList.add('is-bottle'), 1.7) // the photo fades up with a light sweep (CSS)
       .to(slotEl.querySelector('.hw__glow'), { opacity: 0.4, duration: 1.4, ease: 'power2.inOut' }, 2.4)
@@ -321,7 +327,7 @@ export function initHero({ lenis = null } = {}) {
   document.fonts?.ready.then(() => measure());
 
   if (import.meta.env.DEV) {
-    window.__hero = { apply, play, finish, get t() { return t; }, get state() { return state; }, stage, T, scale };
+    window.__hero = { apply, play, seek(tt) { tween?.kill(); tween = null; clearTimeout(holdTimer); apply(tt); }, finish, get t() { return t; }, get state() { return state; }, stage, T, scale };
   }
 
   const timeout = new Promise((r) => setTimeout(r, 3500));
